@@ -4,7 +4,7 @@ use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Http\Request;
 
 /**
- * Developer tool (Step 7g, docs/developer-guide.md "Performance"). Never used on the server.
+ * Developer tool (Step 7g, documentations/developer/performance.md). Never used on the server.
  *
  * Router for "php -S": serves the app like "php artisan serve" and writes one
  * JSON line per request to PERF_LOG: server time, queries, query time, the

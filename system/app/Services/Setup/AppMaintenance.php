@@ -37,7 +37,7 @@ class AppMaintenance
 
     /**
      * config:cache, route:cache, view:cache and event:cache in a fresh process
-     * (the caches that make every page faster: docs/operations-guide.md, "Speed settings").
+     * (the caches that make every page faster: documentations/custodian/operations-guide.md, "Speed settings").
      *
      * @param  list<string>  $envKeys  Names in .env. They are removed from the new
      *                                 process's environment so it reads the file.

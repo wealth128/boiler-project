@@ -64,7 +64,7 @@ On the developer's own dev database (15 visits), the Excel file takes 0.14–0.2
 | `php artisan serve` handles one request at a time | A slow request (a PDF) makes the next click wait. |
 | Xdebug | Not installed on this PC. If you install it, expect everything 2–3 times slower while it is on. |
 
-The server runs Apache as a service, with the caches built, debug off and OPcache on (`docs/operations-guide.md`, section 11). Set its power plan to High performance.
+The server runs Apache as a service, with the caches built, debug off and OPcache on (`documentations/custodian/operations-guide.md`, section 11). Set its power plan to High performance.
 
 ### Bundle sizes
 

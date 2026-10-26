@@ -1,4 +1,4 @@
-# Developer tool (Step 7g, docs/developer-guide.md "Performance"). Never used on the server.
+# Developer tool (Step 7g, documentations/developer/performance.md). Never used on the server.
 # Starts php with the given arguments, opts that one process out of Windows power throttling
 # at once (see unthrottle.ps1), waits for it and prints its output. Example:
 #   powershell -File scripts\perf\run-unthrottled.ps1 scripts/perf/export-breakdown.php <system dir> monthly 2026-09

@@ -1,6 +1,6 @@
 # Go-Live Guide: Spare-PC Test → Deploy → Training & Handover
 
-_Created 2026-10-23. Use after Phase 6 is finished (steps 7b–7e). The detailed checklists it points to already exist in `docs/` and `planning/`; this file puts them in order._
+_Created 2026-10-23. Use after Phase 6 is finished (steps 7b–7e). The detailed checklists it points to already exist in `documentations/` and `planning/`; this file puts them in order._
 
 **Order:** A. Spare-PC test → B. Decide HTTPS or HTTP → C. Build the release package → D. Install on the hospital server → E. Phase 7 parallel run → F. Fresh start (no data) → G. Phase 7.5 documents with proof → H. Training → I. Handover and sign-off.
 
@@ -9,9 +9,9 @@ _Created 2026-10-23. Use after Phase 6 is finished (steps 7b–7e). The detailed
 ## A. Spare-PC test (proves install, update, restore, reboot, USB)
 
 **Where:** any spare Windows 10/11 64-bit PC, or a virtual machine on your PC (VirtualBox + Windows evaluation). **Never on your dev PC** (restore deletes the database).
-**Full checklist:** `docs/windows-scripts-manual-test.md`. Write the result of every line (pass / fail + screen text).
+**Full checklist:** `documentations/handover/spare-pc-test.md`. Write the result of every line (pass / fail + screen text).
 
-1. **Prepare the PC:** install only what `docs/requirements.md` lists (Laragon, PHP 8.4.1+, Visual C++ Redistributable). Fill in the "Version tested" column of `docs/requirements.md` as you go.
+1. **Prepare the PC:** install only what `documentations/handover/requirements.md` lists (Laragon, PHP 8.4.1+, Visual C++ Redistributable). Fill in the "Version tested" column of `documentations/handover/requirements.md` as you go.
 2. **Build the ready-to-install folder** on your dev PC (see C below) and copy it to the spare PC.
 3. **Install:** right-click `install.bat` → Run as administrator. Check: requirements check all OK; MySQL root password set; Admin and System Admin temporary passwords shown; services `CensusMySQL` and `CensusApache` created; scheduler task created; first backup ran; `http://localhost/` shows the login page.
 4. **Run install.bat again:** it must say the system is already installed and only repair.
@@ -45,7 +45,7 @@ _Created 2026-10-23. Use after Phase 6 is finished (steps 7b–7e). The detailed
 2. Make a **clean copy** from git (not your working folder): `git clone` the repo into a new folder, or `git archive v1.0.0`.
 3. In `system/`: `composer install --no-dev --optimize-autoloader`, `npm ci`, `npm run build`.
 4. **Must NOT be in the package:** `.env`, `_private/`, `storage/app/backups`, `storage/app/private/*` (logo, signatures), `storage/logs/*`, `node_modules/`, any `.sql` or `.zip` backup, `prototype/` test data. (A clean clone has none of these.)
-5. ZIP it as `census-system-v1.0.0.zip`. Put it, with the installers from `docs/requirements.md` and the printed documents, on the handover USB.
+5. ZIP it as `census-system-v1.0.0.zip`. Put it, with the installers from `documentations/handover/requirements.md` and the printed documents, on the handover USB.
 
 ## D. Install on the hospital server (Phase 8)
 
@@ -91,34 +91,34 @@ Everything you asked for. Write after Phase 7 fixes so it describes the final sy
 **For the users**
 | Document | Status |
 |---|---|
-| `docs/user-manual.md`: one chapter per role (Encoder, Admin, System Admin, Viewer/CO), screenshots, every message explained, FAQ; includes the downtime import | Draft exists |
-| `docs/keyboard-shortcuts.md`: one printable page per screen | Collected during build |
+| `documentations/users/user-manual.md`: one chapter per role (Encoder, Admin, System Admin, Viewer/CO), screenshots, every message explained, FAQ; includes the downtime import | Draft exists |
+| `documentations/users/keyboard-shortcuts.md`: one printable page per screen | Collected during build |
 
 **For the System custodian (no IT knowledge)**
 | Document | Status |
 |---|---|
-| `docs/start-here.md`: one page, which document for which problem | To write |
-| `docs/custodian-card.md`: one printed page beside the server: daily / weekly / monthly / "when you see red" | To write |
-| `docs/operations-guide.md`: the double-click files, backups, USB, test restore, 8 PM sign-out, downtime (template + import), logs | Draft exists |
-| `docs/troubleshooting.md`: Symptom → Check → Fix → If still broken | Draft exists |
-| `docs/recovery-guide.md`: "the server died", with screenshots, for any technician | To write |
-| `docs/requirements.md`: what to install first; installers on the USB | Done (versions filled at A) |
+| `documentations/custodian/start-here.md`: one page, which document for which problem | To write |
+| `documentations/custodian/custodian-card.md`: one printed page beside the server: daily / weekly / monthly / "when you see red" | To write |
+| `documentations/custodian/operations-guide.md`: the double-click files, backups, USB, test restore, 8 PM sign-out, downtime (template + import), logs | Draft exists |
+| `documentations/custodian/troubleshooting.md`: Symptom → Check → Fix → If still broken | Draft exists |
+| `documentations/custodian/recovery-guide.md`: "the server died", with screenshots, for any technician | To write |
+| `documentations/handover/requirements.md`: what to install first; installers on the USB | Done (versions filled at A) |
 
 **For the developer**
 | Document | Status |
 |---|---|
-| `docs/developer-guide.md`: set up, folder map, request path, one feature end to end, releasing a new version | To write |
-| `docs/feature-notes.md`: one section per feature | To write |
-| `docs/database-guide.md`: tables, how counts are made, saved copies, backups | To write |
-| `docs/security-notes.md` (+ `docs/security-review-2026-10.md`) | Report done; notes to write |
-| `docs/how-to.md`: common changes, tests, build | To write |
-| `docs/learning-path.md`: what to learn, mapped to this code | To write |
+| `documentations/developer/developer-guide.md`: set up, folder map, request path, one feature end to end, releasing a new version | To write |
+| `documentations/developer/feature-notes.md`: one section per feature | To write |
+| `documentations/developer/database-guide.md`: tables, how counts are made, saved copies, backups | To write |
+| `documentations/developer/security-notes.md` (+ `documentations/reports/security-review-2026-10.md`) | Report done; notes to write |
+| `documentations/developer/how-to.md`: common changes, tests, build | To write |
+| `documentations/developer/learning-path.md`: what to learn, mapped to this code | To write |
 
 **Handover and your own records**
 | Document | Status |
 |---|---|
 | `planning/deployment-handover.md`: handover package, server steps, accounts, sign-off, maintenance calendar | Done (update after A–E) |
-| `docs/windows-scripts-manual-test.md`: spare-PC test list, with your results | Results at A |
+| `documentations/handover/spare-pc-test.md`: spare-PC test list, with your results | Results at A |
 | `planning/import-format/`: downtime template example | Done |
 | `planning/my-project-notes.md`: how you built it, style, what to remember | Done |
 | `_private/credentials.md`: every username and password (never committed; printed copy sealed) | Fill at D |

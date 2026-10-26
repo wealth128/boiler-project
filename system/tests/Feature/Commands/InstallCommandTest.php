@@ -425,7 +425,7 @@ it('flags OPcache that is off (Step 7g)', function () {
 
     $line = collect($off->results())->firstWhere('label', 'OPcache is on (opcache.enable)');
 
-    expect($line['ok'])->toBeFalse()->and($line['fix'])->toContain('docs/requirements.md');
+    expect($line['ok'])->toBeFalse()->and($line['fix'])->toContain('documentations/handover/requirements.md');
 });
 
 it('flags a PHP that is too old and upload limits under 2M', function () {

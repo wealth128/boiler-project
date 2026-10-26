@@ -186,7 +186,7 @@ it('refuses, and changes nothing, while a month of that year is being closed', f
 });
 
 it('is documented in the operations guide', function () {
-    $guide = (string) file_get_contents(base_path('../docs/operations-guide.md'));
+    $guide = (string) file_get_contents(base_path('../documentations/custodian/operations-guide.md'));
 
     expect($guide)->toContain('census:rebuild-snapshots')->toContain('REBUILD');
 });

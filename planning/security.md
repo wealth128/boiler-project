@@ -63,7 +63,7 @@ The system holds patient names, birthdates and diagnoses, so it is treated as se
 15. **Locks that cover related records share one key:** closing and reopening a month use one lock per year (`month-close:YYYY`); a new patient's lock key is built from the name the way MySQL compares it (case and accents ignored), so different spellings of one person cannot get different locks.
 
 ## 3. Security Review (end of Phase 6, before the parallel run)
-**Done in Step 7a (2026-10-21): see `docs/security-review-2026-10.md`** (15 findings, all fixed or explained; the open items for the developer are at the end of that report). The list below is what was checked. Re-run `php artisan test tests/Feature/Security` after any change to routes, roles, forms or settings.
+**Done in Step 7a (2026-10-21): see `documentations/reports/security-review-2026-10.md`** (15 findings, all fixed or explained; the open items for the developer are at the end of that report). The list below is what was checked. Re-run `php artisan test tests/Feature/Security` after any change to routes, roles, forms or settings.
 
 A full check of the finished system, by Claude Code and then by me:
 - Every route × every role: allowed or 403 (one test file covering the whole route list).

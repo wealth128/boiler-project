@@ -22,7 +22,7 @@ _Last updated: 2026-10-14 · Adapted from the user's phasing_
 - Phase 7.5 comes after Phase 7 so the docs describe the final, fixed system, and before Phase 8 so the deployment uses the operations guide.
 
 ## Phase 7.5: Documentation
-Saved in `docs/` at the project root (next to `planning/` and `system/`). Written **after Phase 7 fixes**, so the documents describe the final system. Goal: the hospital can run the system with **no IT staff**, and a future developer can take over the code alone.
+Saved in `documentations/` at the project root (next to `planning/` and `system/`). Written **after Phase 7 fixes**, so the documents describe the final system. Goal: the hospital can run the system with **no IT staff**, and a future developer can take over the code alone.
 
 ### Rules for every document (so they are complete and correct)
 - **Written from the real system, not from memory:** every screen name, button, message and menu item is copied from the running system. Every role chapter is checked against `planning/rbac.md` and the `Permission` enum.
@@ -30,30 +30,30 @@ Saved in `docs/` at the project root (next to `planning/` and `system/`). Writte
 - **Each document has a version and date** at the top and says which system version it matches.
 - **Tested by the people who will use it:** each document is followed step by step by someone who did not write it, and every place they got stuck is fixed (see "Proof" below).
 - **Kept up to date:** after handover, any change to the system updates the affected documents in the same step (rule in `CLAUDE.md`).
-- **Two forms:** Markdown in `docs/`, plus printed PDFs per role (user manual chapters, custodian card, keyboard shortcuts, recovery guide), placed in a labelled folder beside the server.
+- **Two forms:** Markdown in `documentations/`, plus printed PDFs per role (user manual chapters, custodian card, keyboard shortcuts, recovery guide), placed in a labelled folder beside the server.
 
 ### For the developer (to understand and change the code)
 | Doc | What it covers |
 |---|---|
-| `docs/developer-guide.md` | Set up and run the project on a new PC; the folder map; the path of one request (route → middleware → controller → Form Request → policy → service → model → observer → Inertia page); one feature walked through end to end (Encode: search, save, edit); how to release a new version to the server (build, `update.bat`) |
-| `docs/feature-notes.md` | One section per feature (Login, RBAC, Encode, Records, Lists, Reports and tabs, Months and saved copies, Trash, Audit log, Backups, Users, Hospital settings, System health, install/update/restore commands): which files do the work and the rules they enforce |
-| `docs/database-guide.md` | Each table in plain words; how report counts are produced (each patient once per category per period; diagnosis per visit); saved copies for months, quarters and years; soft delete vs permanent delete; what the backup contains |
-| `docs/security-notes.md` | Short summary of `planning/security.md` for a new developer: roles and double checks, sessions and 8 PM sign-out, passwords, file storage, throttles, what must never change |
-| `docs/how-to.md` | Common changes: add a field, a list, a screen, a role permission; write a test; run tests (test database only); build for production |
-| `docs/learning-path.md` | What to learn to own this code, in order, mapped to where it is used here, with official doc links |
+| `documentations/developer/developer-guide.md` | Set up and run the project on a new PC; the folder map; the path of one request (route → middleware → controller → Form Request → policy → service → model → observer → Inertia page); one feature walked through end to end (Encode: search, save, edit); how to release a new version to the server (build, `update.bat`) |
+| `documentations/developer/feature-notes.md` | One section per feature (Login, RBAC, Encode, Records, Lists, Reports and tabs, Months and saved copies, Trash, Audit log, Backups, Users, Hospital settings, System health, install/update/restore commands): which files do the work and the rules they enforce |
+| `documentations/developer/database-guide.md` | Each table in plain words; how report counts are produced (each patient once per category per period; diagnosis per visit); saved copies for months, quarters and years; soft delete vs permanent delete; what the backup contains |
+| `documentations/developer/security-notes.md` | Short summary of `planning/security.md` for a new developer: roles and double checks, sessions and 8 PM sign-out, passwords, file storage, throttles, what must never change |
+| `documentations/developer/how-to.md` | Common changes: add a field, a list, a screen, a role permission; write a test; run tests (test database only); build for production |
+| `documentations/developer/learning-path.md` | What to learn to own this code, in order, mapped to where it is used here, with official doc links |
 
 ### For the System custodian (Admin-office person who looks after the system; no IT knowledge needed)
 | Doc | What it covers |
 |---|---|
-| `docs/start-here.md` | One page: what this system is, where the server is, which document to open for which problem |
-| `docs/custodian-card.md` | **One printed page** beside the server: daily (no red bar), weekly ("Copy to USB" button), monthly (check the automatic test restore is green), "when you see red, do this" for each red/yellow message |
-| `docs/operations-guide.md` | Using the double-click files (`health.bat`, `update.bat`, `restore.bat`, `reset-admin-password.bat`); start/stop; backups and the USB copy; the 8 PM sign-out; where the logs are; a "Problem → What to do" table for every System health check and every red/yellow bar |
-| `docs/recovery-guide.md` | **"The server PC died"**, step by step with screenshots, for any computer technician (no Laravel knowledge): prepare a new PC, install Laragon, copy the system folder, double-click `install.bat`, then `restore.bat` from the backup PC or USB, check the counts, open from office PCs. Also: moving to a new server, server name/IP changed |
+| `documentations/custodian/start-here.md` | One page: what this system is, where the server is, which document to open for which problem |
+| `documentations/custodian/custodian-card.md` | **One printed page** beside the server: daily (no red bar), weekly ("Copy to USB" button), monthly (check the automatic test restore is green), "when you see red, do this" for each red/yellow message |
+| `documentations/custodian/operations-guide.md` | Using the double-click files (`health.bat`, `update.bat`, `restore.bat`, `reset-admin-password.bat`); start/stop; backups and the USB copy; the 8 PM sign-out; where the logs are; a "Problem → What to do" table for every System health check and every red/yellow bar |
+| `documentations/custodian/recovery-guide.md` | **"The server PC died"**, step by step with screenshots, for any computer technician (no Laravel knowledge): prepare a new PC, install Laragon, copy the system folder, double-click `install.bat`, then `restore.bat` from the backup PC or USB, check the counts, open from office PCs. Also: moving to a new server, server name/IP changed |
 
 ### Troubleshooting (for the custodian first, then a technician)
 | Doc | What it covers |
 |---|---|
-| `docs/troubleshooting.md` | **Symptom → Check → Fix → If still broken**, one entry per problem, in plain steps with screenshots. Each entry says who can do it (custodian, or technician with the recovery guide) and what to write down before calling for help (the System health screen and `health.bat` result, the time, the exact message). |
+| `documentations/custodian/troubleshooting.md` | **Symptom → Check → Fix → If still broken**, one entry per problem, in plain steps with screenshots. Each entry says who can do it (custodian, or technician with the recovery guide) and what to write down before calling for help (the System health screen and `health.bat` result, the time, the exact message). |
 
 Starting list of entries (Claude Code adds any new problem found during Phase 7, Phase 8 and the spare-PC tests):
 - **No office PC can open the system:** is the server on? Run `health.bat`. Is MySQL/Apache running (auto-start)? Was the server's name/IP changed? Is the firewall rule there?
@@ -71,13 +71,13 @@ Starting list of entries (Claude Code adds any new problem found during Phase 7,
 - **PDF/Print problems:** blank page, missing logo/signature (closed months only), printer settings.
 - **Server very slow or disk almost full:** System health disk check; what can be cleaned safely (never the database or backups).
 - **Power failure / server restarted:** what to check after it comes back.
-- **The server PC died:** go to `docs/recovery-guide.md`.
+- **The server PC died:** go to `documentations/custodian/recovery-guide.md`.
 
 ### For the users (to do their daily work)
 | Doc | What it covers |
 |---|---|
-| `docs/user-manual.md` | One chapter per role (Encoder, Admin, System Admin, Viewer/CO): step-by-step daily tasks with screenshots, what each message means, short FAQ. The Admin chapter covers Lists, Records, Reports (tabs, Print/PDF/Excel, close/reopen months, saved copies and signatures), Trash, Audit log, Backups, Hospital settings and System health |
-| `docs/keyboard-shortcuts.md` | One page of keyboard-only shortcuts per screen, printable, to post beside each PC (collected during Phase 6) |
+| `documentations/users/user-manual.md` | One chapter per role (Encoder, Admin, System Admin, Viewer/CO): step-by-step daily tasks with screenshots, what each message means, short FAQ. The Admin chapter covers Lists, Records, Reports (tabs, Print/PDF/Excel, close/reopen months, saved copies and signatures), Trash, Audit log, Backups, Hospital settings and System health |
+| `documentations/users/keyboard-shortcuts.md` | One page of keyboard-only shortcuts per screen, printable, to post beside each PC (collected during Phase 6) |
 
 ### Proof that the documents are complete and correct (exit criteria)
 1. **Developer:** someone other than the author sets up the project on a clean PC using only `developer-guide.md`, runs the tests, and makes one small change from `how-to.md`.
@@ -88,4 +88,4 @@ Starting list of entries (Claude Code adds any new problem found during Phase 7,
 6. **Cross-check:** every route, permission, button label and message in the documents is checked against the code (Claude Code lists routes, permissions and user-facing messages; the reviewer compares them to the documents).
 7. Every place someone got stuck is fixed and re-tested. Only then is Phase 7.5 done.
 
-**Collect as we build:** every keyboard shortcut added in Phase 6 is written into `docs/keyboard-shortcuts.md` in the same step, so nothing has to be rediscovered later.
+**Collect as we build:** every keyboard shortcut added in Phase 6 is written into `documentations/users/keyboard-shortcuts.md` in the same step, so nothing has to be rediscovered later.

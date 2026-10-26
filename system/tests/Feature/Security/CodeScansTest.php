@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\Route;
  * something risky. A use that is safe is listed below WITH the reason. A new
  * use that is not listed fails the test, so the next person has to look at it.
  * (The report lists each finding with its file and line:
- * docs/security-review-2026-10.md.)
+ * documentations/reports/security-review-2026-10.md.)
  */
 
 /** Every file under a folder with one of these extensions, as [relative path => lines]. @return array<string, list<string>> */
