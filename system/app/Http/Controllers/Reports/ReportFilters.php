@@ -33,9 +33,6 @@ final class ReportFilters
 
     public const CUSTOM = 'custom';
 
-    /** Month and year lists start in January of this year. */
-    public const FIRST_YEAR = 2026;
-
     public const TYPES = [self::MONTHLY, self::QUARTERLY, self::ANNUAL, self::CUSTOM];
 
     public const SUMMARY = 'summary';
@@ -75,9 +72,9 @@ final class ReportFilters
         $currentMonth = $now->startOfMonth();
         $lastMonth = $currentMonth->subMonth();
 
-        // Month and year lists: from January 2026 (the first month of the
-        // system) up to now. Last month is always in them, since it is the default.
-        $first = CarbonImmutable::create(self::FIRST_YEAR, 1, 1, 0, 0, 0, $now->timezone)->min($lastMonth);
+        // Month and year lists: from January 2016 (the oldest visits that may be
+        // imported) up to now. Last month is always in them, since it is the default.
+        $first = CarbonImmutable::parse(ReportBuilder::EARLIEST_DATA, $now->timezone)->min($lastMonth);
 
         $monthOptions = [];
         for ($m = $currentMonth; $m->greaterThanOrEqualTo($first); $m = $m->subMonth()) {

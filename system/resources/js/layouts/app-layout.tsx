@@ -26,7 +26,7 @@ export default function AppLayout({
                 <AppSideNav />
                 <main
                     id="main"
-                    className="min-w-0 flex-1 px-3 pt-4 pb-10 sm:px-4 md:px-6 md:pt-5 print:p-0"
+                    className="min-w-0 flex-1 px-3 pt-3 pb-10 sm:px-4 md:px-6 lg:pt-2 lg:pb-2 print:p-0"
                 >
                     {breadcrumbs.length > 0 && (
                         <div className="mb-3 print:hidden">

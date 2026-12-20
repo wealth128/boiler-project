@@ -85,7 +85,7 @@ class EncodeController extends Controller
         $ranks = Rank::withTrashed()
             ->where(fn ($query) => $query->whereNull('deleted_at')->orWhere('id', $editing?->rank_id))
             ->ordered()
-            ->get(['id', 'branch_id', 'name', 'is_other']);
+            ->get(['id', 'branch_id', 'name', 'is_other', 'has_serial']);
 
         $diagnoses = Diagnosis::withTrashed()
             ->where(fn ($query) => $query->whereNull('deleted_at')->orWhere('id', $editing?->diagnosis_id))
@@ -103,6 +103,7 @@ class EncodeController extends Controller
                 'branch_id' => $rank->branch_id,
                 'name' => $rank->name,
                 'is_other' => $rank->is_other,
+                'has_serial' => $rank->has_serial,
             ])->values()->all(),
             'diagnoses' => $diagnoses->map(fn (Diagnosis $diagnosis): array => [
                 'id' => $diagnosis->id,
@@ -167,6 +168,7 @@ class EncodeController extends Controller
                 'middle_initial' => $patient->middle_initial,
                 'sex' => $patient->sex->value,
                 'birthdate' => $patient->birthdate->format('Y-m-d'),
+                'serial_no' => $patient->serial_no,
                 'full_name' => $patient->full_name,
             ],
             'age' => $visit->age,

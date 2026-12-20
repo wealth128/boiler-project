@@ -28,7 +28,7 @@ When updating vite-plus, update the vite alias in package.json to the same versi
 - **Closed month:** no edits or deletes until reopened. Closing saves a report snapshot.
 - **Every** create, update, delete, restore, permanent delete, close/reopen, unlock and list change writes to `audit_logs`.
 - Reports count **each patient once per category per period**. Deleted visits are excluded.
-- Patient fields: auto Patient ID, last/first name, M.I., sex (Male/Female), **birthdate**, **age (auto from birthdate, editable)**, branch, rank (filtered by branch), diagnosis (+ Other: specify), category, remarks. **No AFP serial number.**
+- Patient fields: auto Patient ID, last/first name, M.I., sex (Male/Female), **birthdate**, **age (auto from birthdate, editable)**, branch, rank (filtered by branch), diagnosis (+ Other: specify), category, remarks, **AFP serial number (personnel and retirees only, may be blank; decided 2026-12-20)**. The encoder first chooses Personnel (AFP branches) or Civilian (Others); of the civilians only a Retiree has a serial number (`ranks.has_serial`).
 - Follow planning/security.md section 2 in every step.
 
 ## File Structure Rule
@@ -42,8 +42,8 @@ Code used by **2+ features** goes in global folders. Code used by one feature st
 - Build in this order: **1. Database/config → 2. File structure + global components → 3. Login → 4. RBAC → 5. Features, one screen per step: Users (done) → Encode (done) → Records → Lists → Reports → Trash → Audit log → Backup → Settings → Security review (planning/security.md section 3).**
 - **Stop after each step.** Summarize in plain language what was built and how to check it, then wait for approval.
 - Run `php artisan test` and `npm run build` (or `npm run types`) before saying a step is done. Fix errors first.
-- Every keyboard shortcut you add goes into docs/keyboard-shortcuts.md in the same step.
-- Documentation must match the system. Once docs/ has a document for a feature, any step that changes that feature updates the affected docs (user manual, operations guide, custodian card, recovery guide, developer docs, keyboard shortcuts) in the same step, using the real screen labels and messages.
+- Every keyboard shortcut you add goes into documentations/users/keyboard-shortcuts.md in the same step.
+- Documentation must match the system. Once documentations/ has a document for a feature, any step that changes that feature updates the affected docs (user manual, operations guide, custodian card, recovery guide, developer docs, keyboard shortcuts) in the same step, using the real screen labels and messages.
 - At the end of every major step, before its commit, update planning/project-history.md: section 0 (Quick Start), section 5 (status table) and the decisions log for anything newly decided.
 - Never put real passwords in committed files. Use `.env`.
 - **Tests run ONLY on `patient_census_test`.** Never run `php artisan test` against `patient_census`: RefreshDatabase wipes every table. If the test database is unreachable, stop and tell me instead of switching databases.

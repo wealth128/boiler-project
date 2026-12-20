@@ -111,14 +111,15 @@ it('accepts times as 8:15, 08:15 and 14:05:00, and real Excel dates and times', 
         ->and(checkRow(['visit_date' => ImportFile::excelDate('2026-10-04'), 'birthdate' => ImportFile::excelDate('1990-05-01')])->visitedAt->format('Y-m-d'))->toBe('2026-10-04');
 });
 
-it('refuses a visit in the future, before January 2026 or in a closed month', function () {
+it('refuses a visit in the future, before January 2016 or in a closed month', function () {
     ImportScenario::closeMonth('2026-09', userWithRole('admin')->id);
 
     expect(checkRow(['visit_date' => '2026-10-10'])->errors)->toContain('Visit Date is in the future.')
         ->and(checkRow(['visit_date' => '2026-10-09', 'visit_time' => '14:01'])->errors)->toContain('Visit Time is in the future.')
         ->and(checkRow(['visit_date' => '2026-10-09', 'visit_time' => '14:00'])->errors)->toBe([])
-        ->and(checkRow(['visit_date' => '2025-12-31'])->errors)->toContain('Visit Date is before January 2026. Older visits are not imported.')
-        ->and(checkRow(['visit_date' => '2026-01-01'])->errors)->toBe([])
+        ->and(checkRow(['visit_date' => '2015-12-31'])->errors)->toContain('Visit Date is before January 2016. Older visits are not imported.')
+        ->and(checkRow(['visit_date' => '2016-01-01'])->errors)->toBe([])
+        ->and(checkRow(['visit_date' => '2019-06-30'])->visitAttributes['age'])->toBe(29)
         ->and(checkRow(['visit_date' => '2026-09-15'])->errors)->toContain('September 2026 is closed. Reopen September 2026 first.');
 });
 
@@ -390,4 +391,47 @@ it('ignores Save as a new patient for a row without a name and birthdate match',
     expect($matched->saveAsNew)->toBeTrue()
         ->and($matched->patient)->toBeNull()
         ->and($other->saveAsNew)->toBeFalse();
+});
+
+// --- Serial number (personnel and retirees only, never required) --------------------------
+
+it('keeps the serial number of personnel, tidied, and accepts a row without one', function () {
+    expect(checkRow(['serial_no' => ' o-12345 '])->patientAttributes['serial_no'])->toBe('O-12345')
+        ->and(checkRow(['serial_no' => 812345])->patientAttributes['serial_no'])->toBe('812345')
+        ->and(checkRow()->patientAttributes['serial_no'])->toBeNull()
+        ->and(checkRow(['serial_no' => '=1+1'])->errors)->toContain('Serial No.: Use letters, numbers and dashes only, up to 20.');
+});
+
+it('refuses a serial number for a civilian, but not for a retiree', function () {
+    Rank::factory()->for($this->lists['others'])->create(['name' => 'Retiree', 'has_serial' => true]);
+    expect(checkRow(['branch' => 'Others', 'rank' => 'Dependent', 'serial_no' => '812345'])->errors)
+        ->toBe(['Serial No. is only for AFP personnel and retirees. Clear it, or correct the branch or type.'])
+        ->and(checkRow(['branch' => 'Others', 'rank' => 'Retiree', 'serial_no' => '812345'])->patientAttributes['serial_no'])->toBe('812345')
+        ->and(checkRow(['branch' => 'Others', 'rank' => 'Dependent'])->errors)->toBe([]);
+});
+
+it('refuses a serial number that belongs to someone else, on file or in an earlier row', function () {
+    $patient = Patient::factory()->create(['serial_no' => '812345']);
+
+    expect(checkRow(['serial_no' => '812345'])->errors)
+        ->toContain("Serial No. 812345 is already on file for {$patient->patient_no}. Correct the number, or the name and birthdate.");
+
+    $rows = checkRows([
+        ImportFile::row(['serial_no' => '700111']),
+        ImportFile::row(['serial_no' => '700111', 'visit_time' => '09:00']),
+        ImportFile::row(['serial_no' => '700111', 'last_name' => 'Reyes']),
+    ]);
+
+    expect($rows[0]->errors)->toBe([])
+        ->and($rows[1]->errors)->toBe([])
+        ->and($rows[2]->errors)->toBe(['Serial No. 700111 is also in row 2 for a different person. Correct one of them.']);
+});
+
+it('warns when the serial number differs from the patient on file', function () {
+    $patient = Patient::factory()->create(['last_name' => 'Dela Cruz', 'first_name' => 'Juan', 'birthdate' => '1990-05-01', 'sex' => 'Male', 'middle_initial' => null, 'serial_no' => '812345']);
+
+    $row = checkRow(['serial_no' => '999999', 'patient_no' => $patient->fresh()->patient_no]);
+
+    expect($row->errors)->toBe([])
+        ->and(array_column($row->warnings, 'text'))->toBe(["Serial No. is different from {$patient->fresh()->patient_no} on file. The patient record is not changed."]);
 });

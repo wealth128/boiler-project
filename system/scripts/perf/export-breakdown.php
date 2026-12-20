@@ -1,7 +1,7 @@
 <?php
 
 /**
- * Developer tool (Step 7g, docs/developer-guide.md "Performance"). Never used on the server.
+ * Developer tool (Step 7g, documentations/developer/performance.md). Never used on the server.
  *
  * Times every phase of the report Excel and PDF exports with the real classes:
  *

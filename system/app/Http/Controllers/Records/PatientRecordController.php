@@ -21,7 +21,7 @@ use Inertia\Response;
  * Patient Records, Patients tab (prototype/prototype.html, "Patient
  * Records"). Admin only (role:admin on the route).
  *
- * Search by name or Patient ID (?q=&page=), sorted by last name, 50 rows
+ * Search by name, Patient ID or serial number (?q=&page=), sorted by last name, 50 rows
  * per page. Patients in Trash never show. "Visits" counts only visits not
  * in Trash.
  *
@@ -58,6 +58,7 @@ class PatientRecordController extends Controller
                         'patient_name' => $patient->full_name,
                         'sex' => $patient->sex->value,
                         'birthdate' => $patient->birthdate->format('Y-m-d'),
+                        'serial_no' => $patient->serial_no,
                         'visit_count' => (int) $patient->visits_count,
                     ])
                     ->values(),

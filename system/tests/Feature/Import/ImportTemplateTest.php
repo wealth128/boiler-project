@@ -62,7 +62,7 @@ it('has the sheets How to fill, Visits, Example and Lists', function () {
 
 it('has the import header row on Visits and Example, ending each required column with a star', function () {
     $book = downloadedTemplate($this);
-    $header = fn (string $sheet) => array_values(array_filter($book->getSheetByName($sheet)->rangeToArray('A1:Q1')[0]));
+    $header = fn (string $sheet) => array_values(array_filter($book->getSheetByName($sheet)->rangeToArray('A1:R1')[0]));
 
     expect($header('Visits'))->toBe(ImportColumns::headers())
         ->and($header('Example'))->toBe(ImportColumns::headers())
@@ -112,9 +112,9 @@ it('puts dropdowns on Sex, Branch, Rank / Type, Diagnosis and Category that read
     // Lists: A Sex (2), B Category (3), C Branch (3), D Diagnosis (3), E Rank / Type (all: CPL, SGT, ENS, Dependent, Other).
     expect($validations)->toBe([
         'G2:G2001' => ['list', '=Lists!$A$2:$A$3'],
-        'O2:O2001' => ['list', '=Lists!$B$2:$B$4'],
+        'P2:P2001' => ['list', '=Lists!$B$2:$B$4'],
         'J2:J2001' => ['list', '=Lists!$C$2:$C$4'],
-        'M2:M2001' => ['list', '=Lists!$D$2:$D$4'],
+        'N2:N2001' => ['list', '=Lists!$D$2:$D$4'],
         'K2:K2001' => ['list', '=Lists!$E$2:$E$6'],
     ]);
 });
@@ -130,7 +130,8 @@ it('formats dates as YYYY-MM-DD and the other columns as text, for every row of 
         ->and($code('I'))->toBe('0')
         ->and($code('B'))->toBe('@')
         ->and($code('C'))->toBe('@')
-        ->and($code('Q'))->toBe('@');
+        ->and($code('M'))->toBe('@')
+        ->and($code('R'))->toBe('@');
 });
 
 it('formats the sample values of the Example sheet too', function () {
@@ -147,9 +148,10 @@ it('has four example rows made from the lists', function () {
     expect(sheetColumn($book, 'Example', 'D'))->toBe(['DELA CRUZ', 'SANTOS', 'REYES', 'GARCIA'])
         ->and($ws->getCell('J2')->getValue())->toBe('Army')
         ->and($ws->getCell('K2')->getValue())->toBe('CPL')
-        ->and($ws->getCell('M2')->getValue())->toBe('Dengue Fever')
-        ->and($ws->getCell('M3')->getValue())->toBe('Other (specify)')
-        ->and($ws->getCell('N3')->getValue())->toBe('Migraine')
+        ->and($ws->getCell('M2')->getValue())->toBe('812345')
+        ->and($ws->getCell('N2')->getValue())->toBe('Dengue Fever')
+        ->and($ws->getCell('N3')->getValue())->toBe('Other (specify)')
+        ->and($ws->getCell('O3')->getValue())->toBe('Migraine')
         ->and($ws->getCell('L4')->getValue())->toBe('Retired PNP');
 });
 

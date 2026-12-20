@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\Hash;
 use RuntimeException;
 
 /**
- * A busy year of data for measuring speed (docs/developer-guide.md,
+ * A busy year of data for measuring speed (documentations/developer/performance.md,
  * "Performance"): about 60 ER visits a day for a year, 15,000 patients,
  * 100,000 audit entries within the last year and 300 backup runs.
  *

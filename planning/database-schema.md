@@ -49,6 +49,7 @@ Laravel's standard tables (`sessions`, `cache`, `jobs`, `migrations`) are create
 | middle_initial | varchar(2), null | |
 | sex | enum('Male','Female') | |
 | birthdate | date | |
+| serial_no | varchar(20), null | AFP serial number, personnel and retirees only (added 2026-12-20, with `ranks.has_serial`, true for Retiree). Indexed, not unique: the app refuses a number on file for another patient |
 | import_batch_id | FK → import_batches, null | Set only on a patient first created by a downtime import, so "Undo import" knows which patients to move to Trash |
 | deleted_at | timestamp, null | Soft delete (Laravel `SoftDeletes`). Set = in Trash. |
 | deleted_by | FK → users, null | |

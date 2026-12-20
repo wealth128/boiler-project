@@ -5,7 +5,7 @@ use App\Services\HealthChecker;
 use App\Services\SchedulerHeartbeat;
 
 /*
- * Step 7g: the System health check "Speed settings" (docs/operations-guide.md,
+ * Step 7g: the System health check "Speed settings" (documentations/custodian/operations-guide.md,
  * "Speed settings"). OPcache, the config / route / event caches and the log
  * level are Warnings (only slower); a Vite development file in public is a
  * Problem (the pages would look for a dev server). The hooks are faked here, so

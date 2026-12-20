@@ -63,6 +63,8 @@ export type Patient = Timestamps &
         middle_initial: string | null;
         sex: Sex;
         birthdate: DateTimeString;
+        /** AFP serial number, personnel and retirees only. */
+        serial_no: string | null;
         visits?: Visit[];
     };
 

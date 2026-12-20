@@ -33,7 +33,7 @@ function patientNumbersOn($response): array
 it('shows the Patients tab to Admin', function () {
     $patient = Patient::factory()->create([
         'last_name' => 'Santos', 'first_name' => 'Maria', 'middle_initial' => 'L',
-        'sex' => 'Female', 'birthdate' => '1990-05-01',
+        'sex' => 'Female', 'birthdate' => '1990-05-01', 'serial_no' => 'O-12345',
     ]);
     Visit::factory()->count(2)->for($patient)->create();
 
@@ -49,6 +49,7 @@ it('shows the Patients tab to Admin', function () {
                 'patient_name' => 'Santos, Maria L.',
                 'sex' => 'Female',
                 'birthdate' => '1990-05-01',
+                'serial_no' => 'O-12345',
                 'visit_count' => 2,
             ]])
             ->where('patients.meta.total', 1));

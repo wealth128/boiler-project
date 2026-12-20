@@ -336,7 +336,7 @@ export default function RecordsVisits({
                             id="records-search"
                             type="search"
                             value={values.q}
-                            placeholder="Name, Patient ID or Visit ID"
+                            placeholder="Name, ID or serial number"
                             maxLength={60}
                             autoComplete="off"
                             onChange={(e) =>

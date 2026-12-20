@@ -282,7 +282,7 @@ class HealthChecker
     }
 
     /**
-     * The speed settings of docs/operations-guide.md ("Speed settings"):
+     * The speed settings of documentations/custodian/operations-guide.md ("Speed settings"):
      * OPcache on, the config, route and event caches built and the log not
      * at debug level. Missing ones are a Warning: everything still works,
      * only slower. A public/hot file is a Problem: the pages would load their
@@ -433,7 +433,7 @@ class HealthChecker
         $label = 'MySQL root password';
 
         if ($this->safely(fn () => $this->rootHasNoPassword()) === true) {
-            return $this->row('mysql_root', $label, self::PROBLEM, 'MySQL lets root in with no password, so anyone on this PC can open the database.', 'Tell IT: set a MySQL root password of at least 12 characters and write it in the sealed envelope (docs/requirements.md, "MySQL root password").');
+            return $this->row('mysql_root', $label, self::PROBLEM, 'MySQL lets root in with no password, so anyone on this PC can open the database.', 'Tell IT: set a MySQL root password of at least 12 characters and write it in the sealed envelope (documentations/handover/requirements.md, "MySQL root password").');
         }
 
         return $this->row('mysql_root', $label, self::OK, 'Root needs a password.', 'Nothing to do.');

@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Encode;
 
+use App\Models\Patient;
 use App\Models\User;
 use App\Models\Visit;
 use App\Services\VisitFields;
@@ -30,11 +31,14 @@ abstract class VisitRequest extends FormRequest
 
     /**
      * M.I. is saved uppercase, without periods or spaces: "j." becomes "J".
+     * The serial number is tidied the same way (VisitFields::normalize).
      */
     protected function prepareForValidation(): void
     {
-        if (is_string($this->input('middle_initial'))) {
-            $this->merge(Arr::only(VisitFields::normalize($this->all()), ['middle_initial']));
+        foreach (['middle_initial', 'serial_no'] as $field) {
+            if (is_string($this->input($field))) {
+                $this->merge(Arr::only(VisitFields::normalize($this->all()), [$field]));
+            }
         }
     }
 
@@ -43,7 +47,10 @@ abstract class VisitRequest extends FormRequest
      */
     public function rules(): array
     {
-        return $this->fields()->rules($this->categoryRule());
+        $rules = $this->fields()->rules($this->categoryRule());
+        $rules['serial_no'][] = $this->serialRule();
+
+        return $rules;
     }
 
     /**
@@ -69,16 +76,41 @@ abstract class VisitRequest extends FormRequest
      * Name, M.I., sex and birthdate live on the patient, so saving them
      * corrects all of that patient's visits (planning/database-schema.md).
      *
+     * The serial number is saved for personnel and retirees only. A visit as
+     * anyone else leaves the number on file alone.
+     *
      * @return array<string, mixed>
      */
     public function patientAttributes(): array
     {
-        return $this->safe()->only(['last_name', 'first_name', 'middle_initial', 'sex', 'birthdate']);
+        $fields = ['last_name', 'first_name', 'middle_initial', 'sex', 'birthdate'];
+
+        return $this->safe()->only($this->fields()->hasSerial() ? [...$fields, 'serial_no'] : $fields);
     }
 
     private function fields(): VisitFields
     {
         return $this->fields ??= new VisitFields($this->all(), $this->editedVisit());
+    }
+
+    /**
+     * A serial number belongs to one person: refuse one that is already on
+     * file for another patient (not in Trash).
+     */
+    private function serialRule(): Closure
+    {
+        return function (string $attribute, mixed $value, Closure $fail): void {
+            if (! is_string($value) || ! $this->fields()->hasSerial()) {
+                return;
+            }
+
+            $patientId = $this->editedVisit()?->patient_id ?? filter_var($this->input('patient_id'), FILTER_VALIDATE_INT);
+            $owner = Patient::ownerOfSerial($value, $patientId === false ? null : (int) $patientId);
+
+            if ($owner !== null) {
+                $fail("This serial number is already on file for {$owner->patient_no}. Find that patient, or check the number.");
+            }
+        };
     }
 
     /**

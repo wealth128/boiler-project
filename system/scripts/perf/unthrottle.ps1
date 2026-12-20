@@ -1,4 +1,4 @@
-# Developer tool (Step 7g, docs/developer-guide.md "Performance"). Never used on the server.
+# Developer tool (Step 7g, documentations/developer/performance.md). Never used on the server.
 # Opts ONE process (the php -S listening on -Port, or -ProcessId) out of Windows power
 # throttling (EcoQoS), so a measurement runs on the fast cores. Changes no system setting.
 param([int]$Port = 0, [int]$ProcessId = 0)

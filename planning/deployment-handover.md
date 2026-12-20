@@ -2,7 +2,7 @@
 
 _Created 2026-10-16 · Used in Phase 8 (Deploy) and Phase 9 (Training & Handover), after the system is finished and the Phase 7 parallel run passes._
 
-This is the checklist for putting the system on the hospital server and handing it over so the hospital can run it **without the developer**. Each part says what to do and what to hand over. Detailed step-by-step instructions go into `docs/operations-guide.md` (Phase 7.5).
+This is the checklist for putting the system on the hospital server and handing it over so the hospital can run it **without the developer**. Each part says what to do and what to hand over. Detailed step-by-step instructions go into `documentations/custodian/operations-guide.md` (Phase 7.5).
 
 ---
 
@@ -10,9 +10,9 @@ This is the checklist for putting the system on the hospital server and handing 
 | Item | Form | Notes |
 |---|---|---|
 | The running system | Installed on the server PC | Production settings, tested from every office PC |
-| Source code | GitHub repository (transfer ownership or add a hospital IT account), plus a ZIP copy on the USB drive | Includes `planning/`, `docs/`, `prototype/` |
+| Source code | GitHub repository (transfer ownership or add a hospital IT account), plus a ZIP copy on the USB drive | Includes `planning/`, `documentations/`, `prototype/` |
 | Ready-to-install copy | ZIP with `system/` including `vendor/` and built `public/build/` | The server has no internet, so it can't download packages |
-| **Installers on the handover USB** | `vc_redist.x64.exe` (Microsoft Visual C++ Redistributable 2015-2022 x64), `laragon-wamp.exe` (Laragon **Full**), and only if Laragon's PHP is older than 8.4.1 the Thread Safe PHP x64 zip | The server has no internet. Exact file names and versions tested are in `docs/requirements.md` (filled in at the spare-PC test). Composer, Node.js and Git are **not** needed on the server |
+| **Installers on the handover USB** | `vc_redist.x64.exe` (Microsoft Visual C++ Redistributable 2015-2022 x64), `laragon-wamp.exe` (Laragon **Full**), and only if Laragon's PHP is older than 8.4.1 the Thread Safe PHP x64 zip | The server has no internet. Exact file names and versions tested are in `documentations/handover/requirements.md` (filled in at the spare-PC test). Composer, Node.js and Git are **not** needed on the server |
 | Documents | Printed + PDF: user manual (per role), keyboard shortcuts, operations guide, developer guide, database guide, security plan | From Phase 7.5 |
 | Accounts sheet | Sealed envelope, given to the CO or IT head | Admin and System Admin usernames with **temporary** passwords (must be changed at first login), MySQL root password, Windows server login |
 | Backup setup | Working daily backup + one tested restore | Proven before handover (section 5) |
@@ -23,9 +23,9 @@ All software used is free/open source (Laravel, React, MySQL Community, Laragon)
 ## 2. Before Deployment (prepare the server)
 - [ ] **Server PC:** dedicated, on a UPS, in a locked room, set to never sleep; Windows updated; antivirus on; screen lock 5 min.
 - [ ] **Fixed address on the LAN:** a static IP (or fixed hostname, e.g. `census-server`) so office PCs always find it.
-- [ ] **Everything in `docs/requirements.md` part 1 installed** (Windows 10/11 64-bit, 4 GB memory, 10 GB free disk, port 80 free, Visual C++ Redistributable x64). `install.bat` checks all of it before it changes anything.
+- [ ] **Everything in `documentations/handover/requirements.md` part 1 installed** (Windows 10/11 64-bit, 4 GB memory, 10 GB free disk, port 80 free, Visual C++ Redistributable x64). `install.bat` checks all of it before it changes anything.
 - [ ] **Laragon Full** with **PHP 8.4.1+** (the locked packages need it; `composer.json` requires `^8.4.1`) and extensions: gd, intl, zip, mbstring, pdo_mysql, fileinfo, openssl. **MySQL 8.**
-- [ ] **OPcache on** in `php.ini` with the lines in `docs/requirements.md` ("OPcache"), and the Windows power plan on **High performance** (Step 7g). `census:install` stops on a missing OPcache with a FIX line.
+- [ ] **OPcache on** in `php.ini` with the lines in `documentations/handover/requirements.md` ("OPcache"), and the Windows power plan on **High performance** (Step 7g). `census:install` stops on a missing OPcache with a FIX line.
 - [ ] **Backup destination:** a shared folder on a second PC (e.g. `\\BACKUP-PC\census-backups`), writable only by the server's account; a USB drive for weekly copies.
 - [ ] **Disk encryption** (BitLocker) on the server and backup PC, if available.
 - [ ] **HTTPS or HTTP decision** made with hospital IT / CO (open decision in `planning/security.md`). If HTTPS: set `SESSION_SECURE_COOKIE=true` in `.env` (default `false`, which is right for plain HTTP; with `true` on plain HTTP nobody can log in), then `php artisan census:install --repair`. The login cookie is always HttpOnly and SameSite=Lax; every page sends `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy` and a `Content-Security-Policy` (Step 7a). Add the HSTS header only after HTTPS works on every office PC.
@@ -39,7 +39,7 @@ All software used is free/open source (Laravel, React, MySQL Community, Laragon)
    - runs `config:cache`, `route:cache`, `view:cache` and `event:cache` (the same as `php artisan optimize`; Step 7g) and writes `storage/logs/install.log` (no passwords).
    On a server that already has the system (`.env` with an `APP_KEY`, users in the database, or the `patient_census` database) it refuses with "This server already has the system installed. Use census:install --repair, or census:restore." Only `--force` plus typing `INSTALL OVER` goes on. `php artisan census:install --repair` re-checks and fixes missing `.env` keys (including `MYSQL_PATH`) without touching data.
 3. Check `php artisan route:list`: there must be no `_inertia/devtools` and no `storage/{path}` route. Nothing to set by hand: `config/filesystems.php` turns `serve` off whenever `APP_ENV=production` (Step 7a), and a test proves it.
-4. Run `php artisan census:health`. Everything must be OK or Warning (the scheduler shows Problem until step 7 is done). **Speed settings** must be OK: OPcache on, the config, route and event caches built, `LOG_LEVEL` above `debug`, and no `public\hot` file (docs/operations-guide.md, section 11).
+4. Run `php artisan census:health`. Everything must be OK or Warning (the scheduler shows Problem until step 7 is done). **Speed settings** must be OK: OPcache on, the config, route and event caches built, `LOG_LEVEL` above `debug`, and no `public\hot` file (documentations/custodian/operations-guide.md, section 11).
 5. The `.env` and the caches were already made by step 2. After any later change to `.env`, run `php artisan census:install --repair` to rebuild the caches.
 6. **Done by `install.bat`** (right-click, Run as administrator; it runs `census:install` first): MySQL and Apache become Windows services (`CensusMySQL`, `CensusApache`) that start with Windows with nobody logged in and restart after a crash, using Laragon's own `my.ini` and `httpd.conf`; `bind-address=127.0.0.1` is checked in `my.ini` (copy kept); the Apache site file `00-census.conf` serves `system/public` on the web port; and `http://localhost/` is checked to show the login page. Windows Firewall: the web port is open to the local network only and 3306 is blocked from outside. **Laragon's Start All is never used on the server after the first install.**
 7. **Done by `install.bat`:** the Task Scheduler task "Census - Scheduler" runs `php artisan schedule:run` every minute (this runs the 02:00 backup), as SYSTEM for a local backup folder or as a Windows account whose password never expires for a network share. One real backup is run through the task to prove it. The install prints the address for the office PCs.
@@ -68,7 +68,7 @@ All software used is free/open source (Laravel, React, MySQL Community, Laragon)
 
 **Restore (when the server fails), in short:** set up a new server (section 2, then `install.bat`), then run `restore.bat` (it lists the backups in `BACKUP_PATH`, newest first, and runs `php artisan census:restore <backup file>`) with the latest backup in `BACKUP_PATH`. It asks you to type `RESTORE`, takes a safety backup, asks for the MySQL root password (hidden), loads the dump, unzips the matching picture zip, migrates, signs everyone out and prints the record counts and the last encoded visit. Check those, then let users back in. Anything encoded after the last backup must be re-encoded from paper. If a restore or update fails, the site stays in maintenance mode on purpose: the command prints `php artisan up` and the `census:restore` command that undoes it. Full steps in the operations guide.
 
-**Before handover:** do one complete practice **install**, **update** and **restore** on a spare PC with the double-click files in `system\scripts\windows\` (`install.bat`, `update.bat`, `restore.bat`), plus the reboot, crash-restart and firewall tests, and record the result. Use `docs/windows-scripts-manual-test.md`. The commands (Step 6i-1) and the files (Step 6i-2) were tested only with fakes. If the Windows password of the backup account changes, run `install.bat` again and type the new password.
+**Before handover:** do one complete practice **install**, **update** and **restore** on a spare PC with the double-click files in `system\scripts\windows\` (`install.bat`, `update.bat`, `restore.bat`), plus the reboot, crash-restart and firewall tests, and record the result. Use `documentations/handover/spare-pc-test.md`. The commands (Step 6i-1) and the files (Step 6i-2) were tested only with fakes. If the Windows password of the backup account changes, run `install.bat` again and type the new password.
 
 ## 6. Accounts & Access at Handover
 - [ ] Remove or deactivate every developer/test account; make sure no dev users exist in production.
@@ -99,4 +99,4 @@ All software used is free/open source (Laravel, React, MySQL Community, Laragon)
 ## 9. Support After Handover
 - Who to call first (hospital IT), and the developer's contact and support period, if any, written on the acceptance form.
 - Common problems and fixes are in the operations guide (locked account, failed backup, server won't start, printer/PDF issues).
-- A first troubleshooting guide is already in `docs/troubleshooting.md` (a 500 error "Unknown column" after an update, the red scheduler bar, a missing or failed backup, an update or restore that stopped half-way). Fold it into the operations guide in Phase 7.5.
+- A first troubleshooting guide is already in `documentations/custodian/troubleshooting.md` (a 500 error "Unknown column" after an update, the red scheduler bar, a missing or failed backup, an update or restore that stopped half-way). Fold it into the operations guide in Phase 7.5.

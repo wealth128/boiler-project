@@ -43,7 +43,7 @@ The system holds patient names, birthdates and diagnoses, so it is treated as se
 | **Route x role matrix and tamper tests:** every route is in `tests/Feature/Security/RouteAccessMatrixTest.php` (a new route without an entry fails); every form is tested with wrong, missing, too long, list-shaped and extra values, other people's records, records in Trash and closed months. Code scans (raw SQL, redirects, files under `public/`, programs started, secrets, `$fillable`) fail when a new unlisted use appears | Step 7a |
 | **Ids in addresses are at most 18 digits** (`Route::pattern`), so a huge number is "not found", not a server error | Step 7a |
 | **Public logo route (Step 7c):** `GET /hospital-logo` has no sign-in because the login page needs the logo. It is read only, serves only the logo file (it takes no file name or other input, so it can never serve a signature or any other file), is cached for a day, answers 404 when no logo is set, has a 120 a minute limit, and sends `nosniff` and a `default-src 'none'` policy. Since 7d-4 it runs without the session, cookie, CSRF and app middleware, so it never starts a session or sets a cookie (the throttle and the security headers stay); tested for no `Set-Cookie`. The signatures stay behind sign-in and their role rule. The logo is meant to be seen by anyone who can open the login page, so it must not hold anything private. Tested in `PublicLogoTest` and `RouteAccessMatrixTest` | Step 7c |
-| AFP serial number not collected | Phase 1 |
+| AFP serial number: collected for personnel and retirees only since 2026-12-20 (project owner's decision; it was left out in Phase 1). Seen only where the patient's name is seen (Encode, Patient Records, Audit Log details); never in a report, an export or a log file | To-fix list |
 
 ## 2. Rules for Every New Screen (Claude Code follows these)
 1. **Never trust the browser.** Every rule shown in a form (required fields, allowed choices, who may click a button) is checked again on the server: role middleware, Policy or Gate, and a Form Request. Checks shared by several screens (like delete reasons) may live in one service instead of a Form Request, as long as the server runs them.
@@ -63,7 +63,7 @@ The system holds patient names, birthdates and diagnoses, so it is treated as se
 15. **Locks that cover related records share one key:** closing and reopening a month use one lock per year (`month-close:YYYY`); a new patient's lock key is built from the name the way MySQL compares it (case and accents ignored), so different spellings of one person cannot get different locks.
 
 ## 3. Security Review (end of Phase 6, before the parallel run)
-**Done in Step 7a (2026-10-21): see `docs/security-review-2026-10.md`** (15 findings, all fixed or explained; the open items for the developer are at the end of that report). The list below is what was checked. Re-run `php artisan test tests/Feature/Security` after any change to routes, roles, forms or settings.
+**Done in Step 7a (2026-10-21): see `documentations/reports/security-review-2026-10.md`** (15 findings, all fixed or explained; the open items for the developer are at the end of that report). The list below is what was checked. Re-run `php artisan test tests/Feature/Security` after any change to routes, roles, forms or settings.
 
 A full check of the finished system, by Claude Code and then by me:
 - Every route × every role: allowed or 403 (one test file covering the whole route list).

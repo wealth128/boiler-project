@@ -139,3 +139,19 @@ it('shares no top-bar logo to any role when none is set', function (string $role
 
     expect($this->get('/settings/profile')->inertiaProps('hospital')['logo_url'])->toBeNull();
 })->with(['admin', 'viewer', 'encoder', 'system_admin']);
+
+it('shows the logo in the browser tab, and the default icon when no logo is set', function () {
+    $this->get('/login')->assertOk()
+        ->assertSee('<link rel="icon" href="/favicon.svg"', false);
+
+    storeLogo();
+    $version = app(HospitalSettings::class)->shared()['logo_version'];
+
+    $this->get('/login')->assertOk()
+        ->assertSee('<link rel="icon" href="/hospital-logo?v='.$version.'">', false)
+        ->assertDontSee('favicon', false);
+
+    // Every signed-in page too, also for a role that may not open the signed-in logo address.
+    $this->actingAs(userWithRole('encoder'))->get('/encode')->assertOk()
+        ->assertSee('<link rel="icon" href="/hospital-logo?v='.$version.'">', false);
+});

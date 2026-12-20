@@ -31,14 +31,14 @@ class InstallRequirements
         $results[] = [
             'label' => 'PHP 8.4.1 or newer (this is '.$this->phpVersion().')',
             'ok' => version_compare($this->phpVersion(), self::MIN_PHP, '>='),
-            'fix' => 'Install PHP 8.4.1 or newer in Laragon (docs/requirements.md, "Adding PHP to Laragon"; then Menu > PHP > Version), then try again.',
+            'fix' => 'Install PHP 8.4.1 or newer in Laragon (documentations/handover/requirements.md, "Adding PHP to Laragon"; then Menu > PHP > Version), then try again.',
         ];
 
         foreach (self::EXTENSIONS as $extension) {
             $results[] = [
                 'label' => "PHP extension {$extension}",
                 'ok' => $this->extensionLoaded($extension),
-                'fix' => "Turn on the {$extension} extension (Laragon: Menu > PHP > Extensions; see docs/requirements.md), then try again.",
+                'fix' => "Turn on the {$extension} extension (Laragon: Menu > PHP > Extensions; see documentations/handover/requirements.md), then try again.",
             ];
         }
 
@@ -47,7 +47,7 @@ class InstallRequirements
         $results[] = [
             'label' => 'OPcache is on (opcache.enable)',
             'ok' => $this->extensionLoaded('Zend OPcache') && filter_var($this->ini('opcache.enable'), FILTER_VALIDATE_BOOLEAN),
-            'fix' => 'Turn on OPcache in php.ini with the settings in docs/requirements.md ("OPcache"), restart the web server, then try again.',
+            'fix' => 'Turn on OPcache in php.ini with the settings in documentations/handover/requirements.md ("OPcache"), restart the web server, then try again.',
         ];
 
         foreach ([storage_path(), base_path('bootstrap/cache')] as $path) {

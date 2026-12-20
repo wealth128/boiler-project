@@ -1,4 +1,4 @@
-# Checks this PC against docs\requirements.md (part 1) BEFORE install.bat changes anything.
+# Checks this PC against documentations\handover\requirements.md (part 1) BEFORE install.bat changes anything.
 # Each line is OK or FIX, with one plain line on what to install or do. Exit code 1 if any FIX.
 # PHP extensions, folders and upload limits are checked next by php artisan census:install.
 param(
@@ -17,7 +17,7 @@ function Show-Fix([string]$text, [string]$todo) {
 }
 function Show-Note([string]$text) { Write-Host " NOTE $text" }
 
-Write-Host 'Checking this PC against docs\requirements.md ...'
+Write-Host 'Checking this PC against documentations\handover\requirements.md ...'
 Write-Host ''
 
 # 1. Windows 10 or 11, 64-bit
@@ -61,13 +61,13 @@ if ($lar -and (Test-Path -LiteralPath (Join-Path $lar 'bin'))) {
     $apacheDirs = @(Get-ChildItem -LiteralPath (Join-Path $lar 'bin\apache') -Directory -Filter 'httpd-*' -ErrorAction SilentlyContinue)
     Show-Ok "Laragon found: $lar"
 } else {
-    Show-Fix 'Laragon was not found next to this php.exe.' 'Install Laragon Full from the handover USB (see docs\requirements.md), then run install.bat again.'
+    Show-Fix 'Laragon was not found next to this php.exe.' 'Install Laragon Full from the handover USB (see documentations\handover\requirements.md), then run install.bat again.'
 }
 if ($lar -and (Test-Path -LiteralPath (Join-Path $lar 'bin'))) {
     if ($mysqlDirs.Count -gt 0) { Show-Ok "MySQL 8 found: $($mysqlDirs[0].Name)" }
-    else { Show-Fix 'MySQL 8 was not found in Laragon.' 'Use Laragon Full, which includes MySQL 8. The Lite or portable editions may not. See docs\requirements.md.' }
+    else { Show-Fix 'MySQL 8 was not found in Laragon.' 'Use Laragon Full, which includes MySQL 8. The Lite or portable editions may not. See documentations\handover\requirements.md.' }
     if ($apacheDirs.Count -gt 0) { Show-Ok "Apache found: $($apacheDirs[0].Name)" }
-    else { Show-Fix 'Apache was not found in Laragon.' 'Use Laragon Full, which includes Apache. See docs\requirements.md.' }
+    else { Show-Fix 'Apache was not found in Laragon.' 'Use Laragon Full, which includes Apache. See documentations\handover\requirements.md.' }
 }
 
 # 6. PHP starts, is 8.4.1 or newer (the locked packages need it), and is the Thread Safe build (Apache needs it)
@@ -77,14 +77,14 @@ try {
     $code = $LASTEXITCODE
 } catch { $code = 1 }
 if (-not $ver -or $code -ne 0) {
-    if ($vcOk) { Show-Fix "php.exe does not start ($Php)." 'Choose another PHP in Laragon (Menu, PHP, Version), or add a newer PHP as in docs\requirements.md.' }
+    if ($vcOk) { Show-Fix "php.exe does not start ($Php)." 'Choose another PHP in Laragon (Menu, PHP, Version), or add a newer PHP as in documentations\handover\requirements.md.' }
     else { Show-Note 'php.exe does not start. This is usually because of the missing Visual C++ Redistributable above.' }
 } else {
     if ([version]($ver -replace '[^0-9.].*$', '') -ge [version]'8.4.1') { Show-Ok "PHP $ver" }
-    else { Show-Fix "PHP is $ver. PHP 8.4.1 or newer is needed." 'Add a newer PHP to Laragon as in docs\requirements.md ("Adding PHP to Laragon"), choose it in Laragon (Menu, PHP, Version), delete php-path.txt next to this file, then run install.bat again.' }
+    else { Show-Fix "PHP is $ver. PHP 8.4.1 or newer is needed." 'Add a newer PHP to Laragon as in documentations\handover\requirements.md ("Adding PHP to Laragon"), choose it in Laragon (Menu, PHP, Version), delete php-path.txt next to this file, then run install.bat again.' }
     $zts = (& $Php -r 'echo PHP_ZTS;' 2>$null)
     if ($zts -eq '1') { Show-Ok 'PHP is the Thread Safe build (needed by Apache)' }
-    else { Show-Fix 'This PHP is the Non Thread Safe build. Apache cannot use it.' 'Download the Thread Safe x64 zip of PHP 8.4 or newer (see docs\requirements.md, "Adding PHP to Laragon").' }
+    else { Show-Fix 'This PHP is the Non Thread Safe build. Apache cannot use it.' 'Download the Thread Safe x64 zip of PHP 8.4 or newer (see documentations\handover\requirements.md, "Adding PHP to Laragon").' }
 }
 
 # 7. The web port is free (or already ours)

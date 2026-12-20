@@ -223,6 +223,21 @@
         @apply border-border;
     }
 
+    /* The top bar stays in place from 1024 px (--bar-height is set by app-top-bar.tsx):
+     * a field reached with Tab, or the first field with an error, never hides under it. */
+    @media (min-width: 1024px) {
+        html {
+            scroll-padding-top: calc(var(--bar-height, 0px) + 0.75rem);
+        }
+    }
+
+    /* Microsoft Edge adds its own "show password" eye (and an x) inside a box.
+     * The password boxes have our own eye (password-input.tsx), so hide Edge's. */
+    input::-ms-reveal,
+    input::-ms-clear {
+        display: none;
+    }
+
     /* Tap targets of at least 40 px on phones and tablets (below 1024 px):
      * buttons, fields, tabs, and the row of a checkbox or radio. */
     @media (max-width: 1023px) {

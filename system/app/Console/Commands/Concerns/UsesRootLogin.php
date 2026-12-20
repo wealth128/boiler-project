@@ -49,7 +49,7 @@ trait UsesRootLogin
         $this->rootPasswordWasEmpty = $password === '';
 
         if ($this->rootPasswordWasEmpty && $this->getName() !== 'census:install') {
-            $this->warn('The MySQL root password is empty. Ask IT to set one: see docs/requirements.md, "MySQL root password".');
+            $this->warn('The MySQL root password is empty. Ask IT to set one: see documentations/handover/requirements.md, "MySQL root password".');
         }
 
         return true;

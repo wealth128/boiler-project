@@ -21,6 +21,8 @@ use Illuminate\Validation\Rule;
  * - Only active list items: branch switched on, rank and diagnosis not in
  *   Trash. When editing, the visit's current item is still accepted.
  * - "Other (specify)" needs the typed value.
+ * - Serial number: personnel (an AFP branch) and retirees only, and never
+ *   required: it may not be known yet in an emergency.
  *
  * The category rule depends on who is signed in (Encode only), so the caller
  * passes it in.
@@ -48,6 +50,7 @@ final class VisitFields
 
     /**
      * M.I. is saved uppercase, without periods or spaces: "j." becomes "J".
+     * A serial number is saved uppercase with single spaces: " o-12345 " becomes "O-12345".
      *
      * @param  array<string, mixed>  $input
      * @return array<string, mixed>
@@ -59,6 +62,13 @@ final class VisitFields
         if (is_string($mi)) {
             $mi = mb_strtoupper(str_replace(['.', ' '], '', $mi));
             $input['middle_initial'] = $mi === '' ? null : $mi;
+        }
+
+        $serial = $input['serial_no'] ?? null;
+
+        if (is_string($serial)) {
+            $serial = mb_strtoupper(trim((string) preg_replace('/\s+/u', ' ', $serial)));
+            $input['serial_no'] = $serial === '' ? null : $serial;
         }
 
         return $input;
@@ -77,6 +87,7 @@ final class VisitFields
             'sex' => ['required', Rule::enum(Sex::class)],
             'birthdate' => ['required', 'date_format:Y-m-d', 'before_or_equal:today'],
             'age' => ['required', 'integer', 'between:0,120'],
+            'serial_no' => ['nullable', 'string', 'max:20', 'regex:/^[\pL\d][\pL\d \-\/.]*$/u'],
             'branch_id' => ['required', 'integer', $this->branchRule()],
             'rank_id' => ['required', 'integer', $this->rankRule()],
             'rank_other' => [
@@ -112,6 +123,9 @@ final class VisitFields
             'birthdate.date_format' => 'Enter a valid birthdate.',
             'birthdate.before_or_equal' => "The birthdate can't be in the future.",
             'age.*' => 'Enter an age from 0 to 120.',
+            'serial_no.string' => 'Use letters, numbers and dashes only, up to 20.',
+            'serial_no.max' => 'Use letters, numbers and dashes only, up to 20.',
+            'serial_no.regex' => 'Use letters, numbers and dashes only, up to 20.',
             'branch_id.required' => 'Choose the branch of service.',
             'branch_id.integer' => 'Choose the branch of service.',
             'rank_id.required' => $type === 'type' ? 'Choose the patient type.' : 'Choose the rank.',
@@ -259,6 +273,12 @@ final class VisitFields
         $this->load();
 
         return $this->diagnosis;
+    }
+
+    /** Personnel (an AFP branch) and retirees have a serial number. Nobody else does. */
+    public function hasSerial(): bool
+    {
+        return $this->branch()?->is_afp === true || $this->rank()?->has_serial === true;
     }
 
     /**

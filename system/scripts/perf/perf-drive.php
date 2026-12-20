@@ -1,7 +1,7 @@
 <?php
 
 /**
- * Developer tool (Step 7g, docs/developer-guide.md "Performance"). Never used on the server.
+ * Developer tool (Step 7g, documentations/developer/performance.md). Never used on the server.
  *
  * Opens every screen of a server started with perf-router.php, as the perf.*
  * accounts of PerformanceSeeder, and prints per screen: server time (first,

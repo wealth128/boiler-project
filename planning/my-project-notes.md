@@ -52,7 +52,7 @@ _My own "remember everything" file. Started 2026-10-19. For the full decision de
 | `prototype/prototype.html` | The final screen design reference |
 | `system/` | The Laravel app |
 | `system/scripts/windows/` | `install.bat`, `update.bat`, `restore.bat`, `health.bat`, `reset-admin-password.bat`, `uninstall-tasks.bat` |
-| `docs/` | Documentation: requirements, operations guide, troubleshooting, keyboard shortcuts, manual test list (more in Phase 7.5) |
+| `documentations/` | Documentation: requirements, operations guide, troubleshooting, keyboard shortcuts, manual test list (more in Phase 7.5) |
 | `_private/` | Passwords. **Git ignores it. Never share it.** |
 
 ## 6. The system in one page
@@ -86,7 +86,7 @@ _My own "remember everything" file. Started 2026-10-19. For the full decision de
 ## 9. What's left
 1. **6i-3:** automatic monthly test restore + Copy to USB button.
 2. **Security review** (`planning/security.md` section 3) and another whole-system check.
-3. **Spare-PC test** of install, update, restore, backup as `census_app`, reboot, crash restart, firewall (`docs/windows-scripts-manual-test.md`). **Blocks Phase 8.**
+3. **Spare-PC test** of install, update, restore, backup as `census_app`, reboot, crash restart, firewall (`documentations/handover/spare-pc-test.md`). **Blocks Phase 8.**
 4. **Phase 7:** one month in parallel with the manual tally; numbers must match exactly.
 5. **Phase 7.5:** full documentation with proof tests (developer, custodian, troubleshooting, recovery, users).
 6. **Phase 8:** deploy on the hospital server. Decide **HTTPS or HTTP** on the LAN first.

@@ -18,7 +18,7 @@ export function SchedulerAlert() {
     }
 
     return (
-        <div className="mb-4 print:hidden">
+        <div className="mb-1.5 print:hidden">
             <DismissibleAlert
                 key={schedulerAlert}
                 level="error"

@@ -28,7 +28,7 @@ use Illuminate\Support\Str;
  * The visit's own fields are checked by App\Services\VisitFields, the same
  * rules the Encode form uses. This class adds what only a file needs:
  * reading dates and times, looking list names up, the date rules (not in
- * the future, not before 2026, not in a closed month), the age, and the
+ * the future, not before January 2016, not in a closed month), the age, and the
  * patient (Patient ID, or a match by name and birthdate) and duplicates.
  *
  * Create a new analyzer for every call: it remembers the rows it has seen.
@@ -47,6 +47,7 @@ class ImportAnalyzer
         'sex' => 'Sex',
         'birthdate' => 'Birthdate',
         'age' => 'Age',
+        'serial_no' => 'Serial No.',
         'branch_id' => 'Branch',
         'rank_id' => 'Rank / Type',
         'rank_other' => 'Rank Other (specify)',
@@ -76,6 +77,12 @@ class ImportAnalyzer
 
     /** @var array<string, Patient> Lock key of name + birthdate => the oldest active patient with it */
     private array $identity = [];
+
+    /** @var array<string, Patient> Serial number => the active patient who has it */
+    private array $serialOwners = [];
+
+    /** @var array<string, array{0: int, 1: string}> Serial number => the first row with it, and who that row is */
+    private array $seenSerials = [];
 
     /** @var array<string, true> "patient id|category|YYYY-MM-DD HH:MM" of the visits already saved */
     private array $existingVisits = [];
@@ -160,6 +167,9 @@ class ImportAnalyzer
             ->values();
 
         $this->patientsByNo = Patient::withTrashed()->whereIn('patient_no', $numbers)->get()->keyBy('patient_no')->all();
+
+        $serials = Collection::make($rows)->map(fn (array $raw): ?string => $this->serialOf($raw))->filter()->unique()->values();
+        $this->serialOwners = Patient::query()->whereIn('serial_no', $serials)->orderByDesc('id')->get()->keyBy('serial_no')->all();
 
         $this->loadIdentities($rows);
         $this->loadExistingVisits($rows);
@@ -353,6 +363,14 @@ class ImportAnalyzer
         $this->otherText($r, 'rank_other', $rank?->is_other, $rankOther, 'Rank / Type', $ownKeys);
         $this->otherText($r, 'diagnosis_other', $diagnosis?->is_other, $diagnosisOther, 'Diagnosis', $ownKeys);
 
+        // Serial number: personnel and retirees only.
+        $serial = $this->serialOf($raw);
+
+        if ($serial !== null && $branch !== null && $rank !== null && ! $branch->is_afp && ! $rank->has_serial) {
+            $r->addError('Serial No. is only for AFP personnel and retirees. Clear it, or correct the branch or type.');
+            $ownKeys[] = 'serial_no';
+        }
+
         $writtenBy = $this->line($raw['written_by'] ?? null);
 
         if ($writtenBy === '') {
@@ -369,6 +387,7 @@ class ImportAnalyzer
             'sex' => $sex,
             'birthdate' => $birthdate,
             'age' => $age === '' ? null : $age,
+            'serial_no' => $serial,
             'branch_id' => $branch?->id,
             'rank_id' => $rank?->id,
             'rank_other' => $rank?->is_other ? $rankOther : null,
@@ -399,6 +418,10 @@ class ImportAnalyzer
 
         if ($identityOk) {
             $this->patientFor($r, $raw, $last, $first, $birthdate, $saveAsNew);
+
+            if ($serial !== null && ! $r->isError()) {
+                $this->checkSerial($r, $serial, $last, $first, $birthdate);
+            }
         }
 
         // --- What the preview shows ---
@@ -429,6 +452,7 @@ class ImportAnalyzer
             'middle_initial' => $validated['middle_initial'] ?? null,
             'sex' => $validated['sex'],
             'birthdate' => $validated['birthdate'],
+            'serial_no' => $validated['serial_no'] ?? null,
         ];
         $r->writtenBy = $writtenBy;
 
@@ -498,7 +522,7 @@ class ImportAnalyzer
     /**
      * The visit's date and time as one moment (Asia/Manila), after the rules
      * for when a visit may be imported: not in the future, not before
-     * January 2026, not in a closed month.
+     * January 2016 (ImportColumns::EARLIEST_DATE), not in a closed month.
      */
     private function checkWhen(?string $date, ?string $time, ImportRowResult $r): ?CarbonImmutable
     {
@@ -513,7 +537,8 @@ class ImportAnalyzer
         }
 
         if ($date < ImportColumns::EARLIEST_DATE) {
-            $r->addError('Visit Date is before January 2026. Older visits are not imported.');
+            $earliest = CarbonImmutable::parse(ImportColumns::EARLIEST_DATE)->format('F Y');
+            $r->addError("Visit Date is before {$earliest}. Older visits are not imported.");
 
             return $at;
         }
@@ -669,6 +694,38 @@ class ImportAnalyzer
     }
 
     /**
+     * The row's serial number as it is saved ("o-12345" is O-12345), or null when empty.
+     *
+     * @param  array<string, mixed>  $raw
+     */
+    private function serialOf(array $raw): ?string
+    {
+        return VisitFields::normalize(['serial_no' => $this->line($raw['serial_no'] ?? null)])['serial_no'];
+    }
+
+    /**
+     * A serial number belongs to one person: an error when it is on file for
+     * someone else, or in an earlier row for someone else.
+     */
+    private function checkSerial(ImportRowResult $r, string $serial, string $last, string $first, string $birthdate): void
+    {
+        $owner = $this->serialOwners[$serial] ?? null;
+
+        if ($owner !== null && $owner->id !== $r->patient?->id) {
+            $r->addError("Serial No. {$serial} is already on file for {$owner->patient_no}. Correct the number, or the name and birthdate.");
+
+            return;
+        }
+
+        $who = $r->patient !== null ? 'p:'.$r->patient->id : 'n:'.VisitController::newPatientLockKey($last, $first, $birthdate);
+        [$row, $seen] = $this->seenSerials[$serial] ??= [$r->number, $who];
+
+        if ($seen !== $who) {
+            $r->addError("Serial No. {$serial} is also in row {$row} for a different person. Correct one of them.");
+        }
+    }
+
+    /**
      * Same last name, first name and birthdate (case and accents ignored).
      */
     public static function samePerson(Patient $patient, string $last, string $first, string $birthdate): bool
@@ -708,6 +765,10 @@ class ImportAnalyzer
 
             if ($differs) {
                 $r->addWarning(ImportRowResult::DIFFERS, "Sex or M.I. is different from {$patient->patient_no} on file. The patient record is not changed.");
+            }
+
+            if (($who['serial_no'] ?? null) !== null && $patient->serial_no !== null && $patient->serial_no !== $who['serial_no']) {
+                $r->addWarning(ImportRowResult::DIFFERS, "Serial No. is different from {$patient->patient_no} on file. The patient record is not changed.");
             }
         }
 

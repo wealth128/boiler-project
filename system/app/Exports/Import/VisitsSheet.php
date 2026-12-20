@@ -21,7 +21,7 @@ use PhpOffice\PhpSpreadsheet\Style\NumberFormat;
 class VisitsSheet extends TemplateSheet implements WithColumnWidths, WithEvents
 {
     /** Width of each column, in the order of ImportColumns. */
-    private const WIDTHS = [14, 11, 13, 18, 18, 6, 9, 13, 7, 12, 18, 20, 30, 26, 12, 30, 18];
+    private const WIDTHS = [14, 11, 13, 18, 18, 6, 9, 13, 7, 12, 18, 20, 16, 30, 26, 12, 30, 18];
 
     /**
      * @param  list<list<string|float|null>>  $rows  Rows under the header (empty for "Visits")
