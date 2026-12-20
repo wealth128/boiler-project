@@ -120,7 +120,7 @@ export function PastImports({ batches, token }: PastImportsProps) {
                     <Button
                         variant="link"
                         size="sm"
-                        className="h-auto px-1.5 py-0.5 text-xs text-bad"
+                        className="h-auto px-1.5 py-0.5 text-xs text-bad max-md:h-10 max-md:px-3 max-md:text-sm"
                         onClick={() => {
                             setProblem(null);
                             setUndoing(batch);

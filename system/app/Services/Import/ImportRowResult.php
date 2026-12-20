@@ -43,7 +43,7 @@ final class ImportRowResult
 
     public ?CarbonImmutable $visitedAt = null;
 
-    /** @var array<string, mixed>|null last_name, first_name, middle_initial, sex, birthdate */
+    /** @var array<string, mixed>|null last_name, first_name, middle_initial, sex, birthdate, serial_no */
     public ?array $patientAttributes = null;
 
     /** @var array<string, mixed>|null The visit's fields (age, branch, rank, diagnosis, category, remarks) */

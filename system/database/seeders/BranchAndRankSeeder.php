@@ -17,6 +17,9 @@ class BranchAndRankSeeder extends Seeder
     /** Shown as "Other (specify)"; the encoder types the actual value. */
     public const OTHER = 'Other (specify)';
 
+    /** The only type under "Others" with an AFP serial number (ranks.has_serial). */
+    public const RETIREE = 'Retiree';
+
     /**
      * name => [is_afp, ranks]
      *
@@ -27,7 +30,7 @@ class BranchAndRankSeeder extends Seeder
         'Navy' => [true, ['ADM', 'VADM', 'RADM', 'COMMO', 'CAPT', 'CDR', 'LCDR', 'LT', 'LTJG', 'ENS', 'CMCPO', 'MCPO', 'SCPO', 'CPO', 'PO1', 'PO2', 'PO3', 'SN1', 'SN2', 'ASN']],
         'Air Force' => [true, ['GEN', 'LTGEN', 'MGEN', 'BGEN', 'COL', 'LTC', 'MAJ', 'CPT', '1LT', '2LT', 'CMS', 'SMS', 'MSG', 'TSG', 'SSG', 'SGT', 'A1C', 'A2C', 'AM']],
         'Marines' => [true, ['MGEN', 'BGEN', 'COL', 'LTC', 'MAJ', 'CPT', '1LT', '2LT', 'CMS', 'SMS', 'MSG', 'TSG', 'SSG', 'SGT', 'CPL', 'PFC', 'PVT']],
-        'Others' => [false, ['Dependent', 'Retiree', 'Civilian Employee', 'Civilian', self::OTHER]],
+        'Others' => [false, ['Dependent', self::RETIREE, 'Civilian Employee', 'Civilian', self::OTHER]],
     ];
 
     public function run(): void
@@ -43,7 +46,7 @@ class BranchAndRankSeeder extends Seeder
             foreach ($ranks as $index => $rankName) {
                 Rank::withTrashed()->firstOrCreate(
                     ['branch_id' => $branch->id, 'name' => $rankName],
-                    ['is_other' => $rankName === self::OTHER, 'sort_order' => $index + 1],
+                    ['is_other' => $rankName === self::OTHER, 'has_serial' => $rankName === self::RETIREE, 'sort_order' => $index + 1],
                 );
             }
         }

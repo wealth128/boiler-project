@@ -108,7 +108,7 @@ Open **Encode Patient** in the left menu. The page has the form on the left and 
 
 ![Encode Patient screen with an empty form](../screenshots/encoder-encode.png)
 
-At the top of the form, three boxes are filled by the system: **Patient ID** (shows the next number, for example P-000013), **Date & time** ("Set on save") and **Status** (**New patient** or **Returning patient**). You cannot type in them.
+At the top of the form, one line is filled by the system: **Patient ID** (shows the next number, for example P-000013), **Date & time** ("Set on save") and **Status** (**New patient** or **Returning patient**). You cannot type in it.
 
 Boxes with a red star are required.
 
@@ -117,10 +117,10 @@ Boxes with a red star are required.
 Every patient has one Patient ID for life. If you skip this step and write a returning patient as a new one, the patient is counted twice. So search first.
 
 1. Click **Find returning patient** (the cursor is already there when the page opens).
-2. Type at least 2 letters of the last name, for example `Dela`. You can also type the Patient ID, for example `P-000012` or just `12`. You can type "Dela Cruz Juan" too.
-3. A list opens under the box: name, sex, birthdate and Patient ID of each match. Up to 10 are shown. Patients in Trash are never shown.
+2. Type at least 2 letters of the last name, for example `Dela`. You can also type the Patient ID, for example `P-000012` or just `12`, or the serial number (at least 3 numbers of it). You can type "Dela Cruz Juan" too.
+3. A list opens under the box: name, sex, birthdate, serial number (if there is one) and Patient ID of each match. Up to 10 are shown. Patients in Trash are never shown.
 4. Click the right person. Check the birthdate to be sure it is the same person.
-5. The form fills in: last name, first name, M.I., sex, birthdate, age, and the branch and rank from the last visit. **Status** says **Returning patient**. The cursor goes to the first box that is still empty, usually **Diagnosis**.
+5. The form fills in: **Personnel** or **Civilian**, last name, first name, M.I., sex, birthdate, age, serial number, and the branch and rank from the last visit. **Status** says **Returning patient**. The cursor goes to the first box that is still empty, usually **Diagnosis**.
 6. If you picked the wrong person, click **Not this patient** (red button). The form clears.
 
 ![Encode screen after a returning patient was picked](../screenshots/encoder-encode-found.png)
@@ -133,6 +133,7 @@ If it says "Too many searches, wait a minute. You can also fill in the form belo
 
 | Box | What to do |
 |---|---|
+| **Patient is** | Click **Personnel** for someone in the AFP. Click **Civilian** for everyone else: a dependent, a retiree, a civilian employee or another civilian. Choose this first. |
 | **Last name** | Type it. Up to 60 characters. |
 | **First name** | Type it. Up to 60 characters. |
 | **M.I.** | Optional. Up to 2 letters. The system makes capitals and drops the dot ("j." becomes "J"). |
@@ -140,15 +141,23 @@ If it says "Too many searches, wait a minute. You can also fill in the form belo
 | **Birthdate** | Click the box and type the numbers (month, day, year) or pick from the calendar. It cannot be in the future. |
 | **Age** | Filled by the system from the birthdate. You can change it (0 to 120). |
 
-**Birthdate and age.** When you type the birthdate, **Age** fills itself, counted to today. Under the Age box it says "Auto from birthdate". If the patient does not know the birthdate, still give your best guess for the birthdate, then change **Age** to the age the patient tells you. Reports use the age you save.
+**Birthdate and age.** When you type the birthdate, **Age** fills itself, counted to today. Above the Age box it says "Auto from birthdate". If the patient does not know the birthdate, still give your best guess for the birthdate, then change **Age** to the age the patient tells you. Reports use the age you save.
 
-#### Step C. Branch and rank
+#### Step C. Branch, rank and serial number
 
-1. Click **Branch of service** and choose Army, Navy, Air Force, Marines or Others.
-2. Click the next box. It is called **Rank** for Army, Navy, Air Force and Marines. For **Others** it is called **Type** (Dependent, Retiree, Civilian Employee, Civilian, Other). The list shows only the ranks of the branch you chose.
-3. Choose the rank or type. If you choose **Other (specify)**, a box **Specify** opens. Type the rank or type there.
+**Personnel**
 
-If you change the branch, the rank is cleared. Choose it again.
+1. Click **Branch of service** and choose Army, Navy, Air Force or Marines.
+2. Click **Rank** and choose. The list shows only the ranks of the branch you chose.
+3. **Serial No.**: type the AFP serial number, for example `812345` or `O-12345`. It is not required. Beside the name of the box it says "Blank if not known". Never make one up. You can add it on the next visit.
+
+**Civilian**
+
+1. **Branch of service** is already **Others** (grey).
+2. Click **Type** and choose: Dependent, Retiree, Civilian Employee, Civilian or Other.
+3. For a **Retiree** the **Serial No.** box opens: type the serial number, or leave it blank if it is not known. The other types have no serial number.
+
+If you choose **Other (specify)**, a box **Specify** opens. Type the rank or type there. If you change the branch, or change between **Personnel** and **Civilian**, the rank is cleared. Choose it again.
 
 #### Step D. Diagnosis
 
@@ -159,7 +168,7 @@ Use the list whenever you can. "Other" visits are counted under the words you ty
 
 #### Step E. Category
 
-**Category** is already **ER** for you. You can choose **OPD**, **ER** or **Admission**. The note under it says "ER can encode for any category." The category decides which report the visit is counted in.
+**Category** is already **ER** for you. You can choose **OPD**, **ER** or **Admission**. The note above it says "ER can encode for any category." The category decides which report the visit is counted in.
 
 #### Step F. Remarks
 
@@ -215,7 +224,7 @@ Things to know:
 
 - You can fix a visit only if **you** wrote it and **today** is the day you wrote it. After midnight the **Edit** link is gone. Ask the Admin.
 - There is no **Edit** link when the Admin has closed that month.
-- If you change the name, M.I., sex or birthdate of the patient, it changes on the patient's record, so it shows on all their visits.
+- If you change the name, M.I., sex, birthdate or serial number of the patient, it changes on the patient's record, so it shows on all their visits.
 - You cannot delete a visit. If you wrote one by mistake, tell the Admin the visit number (for example V-000123) and the reason.
 
 ### 1.6 Your own settings
@@ -249,6 +258,7 @@ The sun or moon button in the top bar changes between Light and Dark at any time
 | "Your new password can't be the same as the temporary one." | You typed the temporary password again. | Choose a different one. |
 | "The password is incorrect." | **Current password** is wrong (in **Update password**). | Type your current password again. |
 | "Password changed." / "Password updated." / "Profile updated." | It worked. | Nothing. |
+| "Choose Personnel or Civilian." | You have not chosen one at **Patient is**. | Click **Personnel** or **Civilian**. |
 | "Enter the last name." / "Enter the first name." | The box is empty. | Fill it in. |
 | "Use at most 60 characters." | The name is too long. | Shorten it. |
 | "Enter up to 2 letters." | **M.I.** has more than 2 letters or other characters. | Use 1 or 2 letters. |
@@ -259,6 +269,8 @@ The sun or moon button in the top bar changes between Light and Dark at any time
 | "Choose the branch of service." | **Branch of service** is empty. | Choose one. |
 | "Choose the rank." / "Choose the patient type." | **Rank** or **Type** is empty. | Choose one. |
 | "Type the rank." / "Type the patient type." | You chose **Other (specify)** but left **Specify** empty. | Type it. |
+| "Use letters, numbers and dashes only, up to 20." | **Serial No.** has other signs, or is too long. | Type it again, or leave it blank. |
+| "This serial number is already on file for P-000012. Find that patient, or check the number." | Another patient has this number. | Look at the number again. If it is right, it is the same person: click **Clear** and find P-000012. If that record is wrong, tell the Admin. |
 | "Choose a diagnosis." | **Diagnosis** is empty. | Choose one. |
 | "Type the diagnosis." | You chose **Other (specify)** but left the box empty. | Type the diagnosis. |
 | "Choose a rank from the Army list." | The rank does not belong to the branch you chose. | Choose the branch first, then the rank. |
@@ -358,9 +370,9 @@ You write in visits like an Encoder. The screen is **Encode Patient**.
 
 ![Encode Patient screen](../screenshots/encoder-encode.png)
 
-1. **Search first.** Click **Find returning patient**, type 2 or more letters of the last name (or the Patient ID, like `P-000012`) and click the right person. If nobody is found, fill in the form as a new patient. If you picked the wrong person, click **Not this patient**.
-2. Fill in **Last name**, **First name**, **M.I.** (up to 2 letters), **Sex** (**Male** or **Female**), **Birthdate** and **Age**. **Age** fills itself from the birthdate ("Auto from birthdate") and you can change it (0 to 120).
-3. Choose **Branch of service**, then **Rank** (for **Others** the box is called **Type**). If you choose **Other (specify)**, type it in the **Specify** box.
+1. **Search first.** Click **Find returning patient**, type 2 or more letters of the last name (or the Patient ID, like `P-000012`, or the serial number) and click the right person. If nobody is found, fill in the form as a new patient. If you picked the wrong person, click **Not this patient**.
+2. Click **Personnel** (AFP) or **Civilian** (dependent, retiree, civilian employee and others). Fill in **Last name**, **First name**, **M.I.** (up to 2 letters), **Sex** (**Male** or **Female**), **Birthdate** and **Age**. **Age** fills itself from the birthdate ("Auto from birthdate") and you can change it (0 to 120).
+3. **Personnel:** choose **Branch of service** and **Rank**, and type the **Serial No.** (leave it blank if it is not known yet). **Civilian:** the branch is already **Others**; choose **Type**. A **Retiree** has a **Serial No.** box too. If you choose **Other (specify)**, type it in the **Specify** box.
 4. Choose **Diagnosis**. For **Other (specify)** type it in **Specify diagnosis**.
 5. **Category** can be **OPD**, **ER** or **Admission**. For you it starts on **ER**.
 6. **Remarks** is optional.
@@ -389,7 +401,7 @@ The top line says how many visits match, for example "1,234 visits match. Delete
 | **From** and **To** | The dates. At first they show the first day of last month up to today. Empty **From** or **To** means no limit. |
 | **Category** | **All categories**, **OPD**, **ER** or **Admission** |
 | **Branch** | **All branches** or one branch |
-| **Search** | A name, a Patient ID or a Visit ID ("Name, Patient ID or Visit ID") |
+| **Search** | A name, a Patient ID, a Visit ID or a serial number ("Name, ID or serial number") |
 
 The table columns are **Date & time**, **Visit** (V-…), **Patient ID**, **Name**, **Sex**, **Age**, **Branch / Rank**, **Diagnosis** (with remarks under it), **Category** and **Encoded by**. A visit that came from a downtime import shows the label **Imported** and "Written by" with a name. On a phone each visit is a card.
 
@@ -415,7 +427,7 @@ If a visit is in a **closed month** the row shows "Month closed" instead of **Ed
 
 ![Patient Records, Patients tab](../screenshots/admin-records-patients.png)
 
-Columns: **Patient ID**, **Name**, **Sex**, **Birthdate**, **Visits**. Use **Search** ("Name or Patient ID"). The list is in order of last name.
+Columns: **Patient ID**, **Name**, **Sex**, **Birthdate**, **Serial No.** (empty for who has none, and when it is not known yet), **Visits**. Use **Search** ("Name, Patient ID or serial number"). The list is in order of last name.
 
 To delete a patient: move **all** their visits to Trash first, then click **Delete** on the patient, choose a reason (**Duplicate patient record**, **Encoded by mistake**, **Test / training entry** or **Other (specify)**) and click **Move to Trash**. If the patient still has visits you see "Move this patient's visits to Trash first."
 
@@ -447,6 +459,8 @@ Use this only after the system was down and the offices wrote their visits on th
 5. Check in **Patient Records > Visits**: the visits show **Imported** and **Written by**.
 
 The uploaded file waits for one hour, then it is deleted. A file can be imported only once. Under **Past imports** every import is listed with **File**, **By**, **Rows in file**, **Imported** and **Skipped**. **Undo import** moves the whole import to Trash with the reason "Wrong import".
+
+**Old records.** You can also import visits from before the system, back to January 2016. Copy them into the **Visits** sheet of the template: every column with a star is needed, also the time, the birthdate and **Written by**. Start with one month, look at the report of that month, then do the rest. See `documentations/samples/old-records-EXAMPLE.xlsx` for a small example. A patient who is already in the system is linked by name and birthdate.
 
 ### 2.7 Dropdown Lists
 
@@ -483,7 +497,7 @@ Click **Reports** in the left menu. The page counts each patient once per catego
 
 1. Choose **Period type**: **Monthly**, **Quarterly**, **Annual** or **Custom range**.
 2. Choose the period: **Month** and **Year**; or **Quarter** (Q1 to Q4) and **Year**; or **Year**; or **From** and **To** dates.
-3. Click **Generate**. At first the screen shows last month, in the **ER** tab. The first month available is January 2026.
+3. Click **Generate**. At first the screen shows last month, in the **ER** tab. The lists go back to January 2016. A month before the system was used is empty until its old records are imported.
 4. Click a tab: **OPD**, **ER**, **Admission** or **Summary**. The period stays.
 
 For a custom range both dates are needed. If you forget you see "Choose both a From date and a To date." If **To** is before **From** you see "To can’t be before From."
@@ -558,7 +572,7 @@ Click **Hospital settings** under **ADMINISTRATION**. What you set here shows on
 
 The **Preview** shows the report header and the signature block on a sheet of A4, as it will print. What you type and a picture you just chose show in it at once, before you save. On a wide screen the form is on the left and the preview stays in view on the right. On a smaller screen the preview is under the form. The title and the month in the preview are a sample.
 
-The logo also shows in the top bar on every page and above the login form.
+The logo also shows in the top bar on every page, above the login form and as the small picture in the browser tab (press **F5** once to see a new one there).
 
 ### 2.11 Trash
 
@@ -953,7 +967,7 @@ The page says "Counts each patient once per category in the period. Deleted visi
 
 1. Choose **Period type**: **Monthly**, **Quarterly**, **Annual** or **Custom range**.
 2. Choose the period: **Month** and **Year**; or **Quarter** and **Year**; or **Year**; or **From** and **To** dates.
-3. Click **Generate**. At first the screen shows last month. The first month available is January 2026.
+3. Click **Generate**. At first the screen shows last month. The lists go back to January 2016. An old month is empty when its records were not imported.
 4. Click a tab: **OPD**, **ER**, **Admission** or **Summary**.
 
 For a custom range both dates are needed ("Choose both a From date and a To date." and "To can’t be before From." tell you what is wrong).

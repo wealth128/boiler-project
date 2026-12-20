@@ -17,6 +17,8 @@ use Illuminate\Http\Request;
  * - "P-000012", "p12": Patient ID contains these digits
  * - "V-000045", "v45": Visit ID contains these digits (Visits tab only)
  * - "12": Patient ID or Visit ID contains these digits
+ * - at least 3 digits, with or without letters ("812345", "O-12345"): the serial
+ *   number contains the text (also besides the Patient ID and Visit ID)
  * - anything else: the name contains the text, as "Last First",
  *   "Last, First" or "First Last" ("santos", "santos ma", "maria santos")
  */
@@ -85,6 +87,14 @@ final class RecordSearch
         // query, MySQL would rather check the name again for every visit of the year.
         // Patients in Trash never match (the Patient query leaves them out, as whereHas did).
         $visits->where(function (Builder $where) use ($q, $type, $digits): void {
+            if (self::isSerial($q)) {
+                $where->whereIn('patient_id', Patient::query()->where('serial_no', 'like', self::contains($q))->pluck('id')->all());
+
+                if ($digits === null) {
+                    return;
+                }
+            }
+
             if ($digits === null) {
                 $where->whereIn('patient_id', Patient::query()->where(fn (Builder $patient) => self::nameMatches($patient, $q))->pluck('id')->all());
 
@@ -113,7 +123,9 @@ final class RecordSearch
         [$type, $digits] = self::idSearch($q);
 
         if ($digits === null) {
-            $patients->where(fn (Builder $where) => self::nameMatches($where, $q));
+            $patients->where(fn (Builder $where) => self::isSerial($q)
+                ? $where->where('serial_no', 'like', self::contains($q))
+                : self::nameMatches($where, $q));
 
             return;
         }
@@ -121,7 +133,22 @@ final class RecordSearch
         // A Visit ID never matches a patient.
         $type === 'v'
             ? $patients->whereRaw('1 = 0')
-            : $patients->where('patient_no', 'like', self::contains($digits));
+            : $patients->where(function (Builder $where) use ($q, $digits): void {
+                $where->where('patient_no', 'like', self::contains($digits));
+
+                if (self::isSerial($q)) {
+                    $where->orWhere('serial_no', 'like', self::contains($q));
+                }
+            });
+    }
+
+    /**
+     * Could this text be (part of) a serial number? At least 3 digits, and not
+     * a Patient ID or Visit ID written with its letter. Names have no digits.
+     */
+    public static function isSerial(string $q): bool
+    {
+        return preg_match_all('/\d/', $q) >= 3 && ! preg_match('/^[pv]-?\s*\d+$/i', $q);
     }
 
     /**
@@ -155,7 +182,7 @@ final class RecordSearch
             ->orWhereRaw("CONCAT(first_name, ' ', last_name) LIKE ?", [$like]);
     }
 
-    private static function contains(string $text): string
+    public static function contains(string $text): string
     {
         return '%'.addcslashes($text, '\\%_').'%';
     }

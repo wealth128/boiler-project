@@ -315,7 +315,7 @@ export default function HospitalSettings({
                 </form>
 
                 <section
-                    className="min-w-0 xl:sticky xl:top-4"
+                    className="min-w-0 xl:sticky xl:top-[calc(var(--bar-height,0px)+1rem)]"
                     aria-labelledby="preview-title"
                 >
                     <h2

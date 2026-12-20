@@ -46,7 +46,7 @@
 | | [how-to.md](developer/how-to.md) | Recipes: a field, a list, a screen, a test |
 | | [performance.md](developer/performance.md) | Speed: results and how to measure again |
 | `reports/` | [security-review-2026-10.md](reports/security-review-2026-10.md) | The security check of October 2026 |
-| `samples/` | Excel, PDF and downtime template examples | Made-up data only |
+| `samples/` | Excel, PDF, downtime template and old records examples | Made-up data only |
 | `print/` | Ready-to-print PDF files | Made with `php documentations/print/build-pdfs.php` |
 | `screenshots/` | Pictures of the screens | See *Screenshots to take* |
 
@@ -98,7 +98,7 @@ Save each one as a PNG in `documentations/screenshots/` with exactly this file n
 | `all-top-bar.png` | Encoder | Any page | Top bar with name, role and theme button; left menu |
 | `all-settings-security.png` | Encoder | Settings, Password | The three password boxes |
 | `all-settings-appearance.png` | Encoder | Settings, Appearance | The light and dark choice |
-| `encoder-encode.png` | Encoder | Encode Patient | The empty form |
+| `encoder-encode.png` | Encoder | Encode Patient | The empty form, **Personnel** chosen, so **Serial No.** shows |
 | `encoder-encode-found.png` | Encoder | Encode Patient | A returning patient picked, the form filled |
 | `encoder-encode-duplicate.png` | Encoder | Encode Patient | "A patient with this name and birthdate already exists." and its buttons |
 | `encoder-today-entries.png` | Encoder | Encode Patient | My entries today with 3 visits |

@@ -31,6 +31,7 @@ it('finds patients by the start of the last name', function () {
             'middle_initial' => 'L',
             'sex' => 'Female',
             'birthdate' => '1990-05-01',
+            'serial_no' => null,
             'full_name' => 'Santos, Maria L.',
             'last_visit' => null,
         ]);

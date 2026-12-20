@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Encode;
 
 use App\Enums\Permission;
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\Records\RecordSearch;
 use App\Models\Patient;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
@@ -17,6 +18,9 @@ use Illuminate\Support\Facades\Gate;
  * Matches the start of the last name ("Santos", or "Santos Ma" for last and
  * first name), or the Patient ID ("P-000012", "12"). Patients in Trash are
  * never returned. At most 10 results, sorted by name.
+ *
+ * A serial number is found too, once at least 3 digits are typed ("812345",
+ * "O-12345").
  *
  * Each result carries the branch and rank of the patient's latest visit
  * (not in Trash), so the form can fill them in.
@@ -59,6 +63,7 @@ class PatientSearchController extends Controller
                 'middle_initial' => $patient->middle_initial,
                 'sex' => $patient->sex->value,
                 'birthdate' => $patient->birthdate->format('Y-m-d'),
+                'serial_no' => $patient->serial_no,
                 'full_name' => $patient->full_name,
                 'last_visit' => $patient->latestVisit ? [
                     'branch_id' => $patient->latestVisit->branch_id,
@@ -77,6 +82,17 @@ class PatientSearchController extends Controller
         // Patient ID: "P-000012", "p12", "000012" or "12".
         if (preg_match('/^(?:p-?)?(\d+)$/i', $query, $digits)) {
             $where->where('patient_no', 'like', '%'.$digits[1].'%');
+
+            if (RecordSearch::isSerial($query)) {
+                $where->orWhere('serial_no', 'like', RecordSearch::contains($query));
+            }
+
+            return;
+        }
+
+        // Serial number with letters, e.g. "O-12345". Names have no digits.
+        if (RecordSearch::isSerial($query)) {
+            $where->where('serial_no', 'like', RecordSearch::contains($query));
 
             return;
         }

@@ -204,6 +204,21 @@ it('compares with the previous period', function () {
         ]);
 });
 
+it('compares with an older period once old visits were imported for it', function () {
+    $builder = app(ReportBuilder::class);
+
+    expect($builder->build('2026-01')['previous'])->toBeNull()
+        ->and($builder->build('2019-03')['previous'])->toBeNull();
+
+    Visit::factory()->create(['visited_at' => '2025-12-20 09:00', 'category' => 'ER']);
+    Visit::factory()->create(['visited_at' => '2019-02-05 09:00', 'category' => 'ER']);
+
+    expect($builder->build('2026-01')['previous'])->toBe(['label' => 'December 2025', 'patients' => 1, 'visits' => 1])
+        ->and($builder->build('2019-03')['previous'])->toBe(['label' => 'February 2019', 'patients' => 1, 'visits' => 1])
+        // Nothing at all may be older than January 2016.
+        ->and($builder->build('2016-01')['previous'])->toBeNull();
+});
+
 it('names the previous period of a quarter and a year, and skips it before January 2026', function () {
     $builder = app(ReportBuilder::class);
     $at = fn (string $from, string $to) => $builder->build(Carbon::parse($from, 'Asia/Manila')->toImmutable(), Carbon::parse($to, 'Asia/Manila')->toImmutable());

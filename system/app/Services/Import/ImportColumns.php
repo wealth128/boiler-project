@@ -2,6 +2,8 @@
 
 namespace App\Services\Import;
 
+use App\Services\ReportBuilder;
+
 /**
  * The columns of the downtime import file (Step 6j), in their exact order,
  * and the limits. The template download, the file reader and the preview all
@@ -15,8 +17,8 @@ final class ImportColumns
     /** Biggest file, in kilobytes (Laravel's "max" file rule counts kilobytes). */
     public const MAX_KILOBYTES = 2048;
 
-    /** The earliest visit date the system accepts (planning/mvp-scope.md). */
-    public const EARLIEST_DATE = '2026-01-01';
+    /** The earliest visit date the system accepts: old records may be imported too (planning/mvp-scope.md). */
+    public const EARLIEST_DATE = ReportBuilder::EARLIEST_DATA;
 
     /**
      * Key => [header text without the star, required?].
@@ -36,6 +38,7 @@ final class ImportColumns
         'branch' => ['Branch', true],
         'rank' => ['Rank / Type', true],
         'rank_other' => ['Rank Other (specify)', false],
+        'serial_no' => ['Serial No.', false],
         'diagnosis' => ['Diagnosis', true],
         'diagnosis_other' => ['Diagnosis Other (specify)', false],
         'category' => ['Category', true],
@@ -81,7 +84,7 @@ final class ImportColumns
         return (string) preg_replace('/[\s*]+/u', '', mb_strtolower($header));
     }
 
-    /** The Excel column letter of a column key: visit_date is A, written_by is Q. */
+    /** The Excel column letter of a column key: visit_date is A, written_by is R. */
     public static function letter(string $key): string
     {
         return chr(ord('A') + array_search($key, self::keys(), true));

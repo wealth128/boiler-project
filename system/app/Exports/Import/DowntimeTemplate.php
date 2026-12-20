@@ -49,10 +49,10 @@ class DowntimeTemplate implements Export, WithMultipleSheets
         $day = fn (int $daysAgo): float => Date::PHPToExcel($this->downloadedAt->startOfDay()->subDays($daysAgo)->toDateTime());
 
         return [
-            [$day(2), '08:15', null, 'DELA CRUZ', 'JUAN', 'R', 'Male', Date::PHPToExcel('1988-05-14'), null, $first($branches), $rankOf($first($branches)), null, $first($listed), null, 'ER', 'BP 160/100 on arrival', 'Nurse A. Ramos'],
-            [$day(2), '09:40', 'P-000012', 'SANTOS', 'MARIA', 'L', 'Female', Date::PHPToExcel('1975-02-02'), null, $others, $rankOf($others), null, $other, 'Migraine', 'ER', null, 'Nurse A. Ramos'],
-            [$day(2), '14:05', null, 'REYES', 'PEDRO', null, 'Male', Date::PHPToExcel('1960-11-30'), null, $others, $other, 'Retired PNP', $first($listed, 1), null, 'Admission', 'From ER, admitted to ward', 'Nurse B. Cruz'],
-            [$day(1), '02:30', null, 'GARCIA', 'ANA', 'M', 'Female', Date::PHPToExcel('2019-07-21'), null, $others, $rankOf($others), null, $first($listed, 2), null, 'ER', 'Child of a Navy officer', 'Nurse B. Cruz'],
+            [$day(2), '08:15', null, 'DELA CRUZ', 'JUAN', 'R', 'Male', Date::PHPToExcel('1988-05-14'), null, $first($branches), $rankOf($first($branches)), null, '812345', $first($listed), null, 'ER', 'BP 160/100 on arrival', 'Nurse A. Ramos'],
+            [$day(2), '09:40', 'P-000012', 'SANTOS', 'MARIA', 'L', 'Female', Date::PHPToExcel('1975-02-02'), null, $others, $rankOf($others), null, null, $other, 'Migraine', 'ER', null, 'Nurse A. Ramos'],
+            [$day(2), '14:05', null, 'REYES', 'PEDRO', null, 'Male', Date::PHPToExcel('1960-11-30'), null, $others, $other, 'Retired PNP', null, $first($listed, 1), null, 'Admission', 'From ER, admitted to ward', 'Nurse B. Cruz'],
+            [$day(1), '02:30', null, 'GARCIA', 'ANA', 'M', 'Female', Date::PHPToExcel('2019-07-21'), null, $others, $rankOf($others), null, null, $first($listed, 2), null, 'ER', 'Child of a Navy officer', 'Nurse B. Cruz'],
         ];
     }
 }

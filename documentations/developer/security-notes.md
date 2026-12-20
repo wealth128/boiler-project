@@ -58,7 +58,7 @@ The last full check, with every finding, is in [../reports/security-review-2026-
 14. What can be pressed twice at once takes a lock, and checks the rule again inside the lock.
 15. Locks for related records use the same key (`month-close:YYYY` for months).
 
-Also fixed by decision: there is only **one active Admin and one active System Admin**, the **AFP serial number is not collected**, and the System Admin sees **no patient data**.
+Also fixed by decision: there is only **one active Admin and one active System Admin**, and the System Admin sees **no patient data**. The **AFP serial number** is collected for personnel and retirees only (the project owner decided this on 2026-12-20); it is patient data like the name, so it never goes in a log file, a report or an export.
 
 ## 4. Before you merge a change
 

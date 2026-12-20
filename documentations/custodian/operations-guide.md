@@ -507,7 +507,7 @@ The printed, step-by-step version for the offices is the [Downtime procedure](do
 1. Log in as Admin. Open **Patient Records**, then the **Import** tab.
 2. Click **Download template**. You get `census-downtime-template_YYYY-MM-DD.xlsx`.
 3. Copy the file to **every office PC** that encodes (for example on the Desktop, in a folder called "Downtime"). Print the **Visits** sheet and the **How to fill** sheet on paper for each office.
-4. Download it again every 3 months and whenever a list changes. The lists inside the file (branches, ranks, diagnoses) are copied from the system on the day you download it. An old file still works, but a rank added later is missing from its dropdowns. The office writes it under "Other (specify)" instead.
+4. Download it again every 3 months and whenever a list changes. The lists inside the file (branches, ranks, diagnoses) are copied from the system on the day you download it. An old file still works (unless a new version of the system changed the columns, then the import says so), but a rank added later is missing from its dropdowns. The office writes it under "Other (specify)" instead.
 
 **During the downtime (the offices):**
 1. Open the template on the office PC, or take the printed sheet. Write **one row for each patient seen**, with the real time the patient was seen.
@@ -530,7 +530,7 @@ The printed, step-by-step version for the offices is the [Downtime procedure](do
 **Imported the wrong file?** Under **Past imports**, click **Undo import**. All its visits (and the patients only that import created) go to Trash. Undo is refused while one of its visits is in a closed month.
 
 **Good to know:**
-- Limits: 2 MB and 2,000 rows in one file. A file with more rows (even data far below the last filled row) is refused, never cut: split it. Visits before January 2026 are not accepted.
+- Limits: 2 MB and 2,000 rows in one file. A file with more rows (even data far below the last filled row) is refused, never cut: split it. Visits before January 2016 are not accepted. Old records (from before the system) can be imported the same way, see the [User manual](../users/user-manual.md), Chapter 2.
 - The uploaded file is kept on the server for **one hour at most** (until you confirm or cancel), then deleted. A scheduled cleanup runs every 15 minutes, so nothing stays more than about 75 minutes. It is never in a backup.
 - A file can be imported **once**. A second click on **Import**, or a second tab, says "This file was already imported." and saves nothing.
 - While a month is being closed or reopened, an import (or an undo) waits a few seconds and then asks you to try again. A month closed after the preview refuses the whole import.

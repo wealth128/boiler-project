@@ -170,13 +170,14 @@ function NavContent() {
 /**
  * Left menu for screens 1024 px and wider. Shows only what the user's role
  * allows. Below 1024 px it is replaced by the menu button in the top bar
- * (MobileMenu).
+ * (MobileMenu). It stays in place under the top bar while the page scrolls;
+ * only on a very low window does the menu itself scroll.
  */
 export function AppSideNav() {
     return (
         <nav
             aria-label="Main"
-            className="hidden w-52 shrink-0 flex-col gap-0.5 border-r border-sidebar-border bg-sidebar px-2 py-3 text-sidebar-foreground lg:flex print:hidden"
+            className="hidden w-52 shrink-0 flex-col gap-0.5 self-start overflow-y-auto border-r border-sidebar-border bg-sidebar px-2 py-3 text-sidebar-foreground lg:sticky lg:top-(--bar-height) lg:flex lg:h-[calc(100svh-var(--bar-height,0px))] print:hidden"
         >
             <NavContent />
         </nav>

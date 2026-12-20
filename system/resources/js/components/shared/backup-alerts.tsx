@@ -27,7 +27,7 @@ export function BackupAlerts() {
     }
 
     return (
-        <div className="mb-4 grid gap-2 print:hidden">
+        <div className="mb-3 grid gap-1 print:hidden">
             {alerts.map((alert) => (
                 <DismissibleAlert
                     key={alert.message}

@@ -43,7 +43,8 @@ function patientsUrl(q: string, page = 1, perPage = DEFAULT_PER_PAGE): string {
 
 /**
  * Patient Records, Patients tab (prototype/prototype.html, "Patient
- * Records"). Admin only. Search by name or Patient ID, sorted by last name.
+ * Records"). Admin only. Search by name, Patient ID or serial number,
+ * sorted by last name.
  * A patient can be moved to Trash only after all their visits are in Trash;
  * the server refuses otherwise and the message shows in the row.
  */
@@ -125,6 +126,12 @@ export default function RecordsPatients({
             className: "font-mono whitespace-nowrap",
         },
         {
+            key: "serial_no",
+            header: "Serial No.",
+            cell: (patient) => patient.serial_no ?? "",
+            className: "font-mono whitespace-nowrap",
+        },
+        {
             key: "visits",
             header: "Visits",
             cell: (patient) => formatCount(patient.visit_count),
@@ -169,7 +176,7 @@ export default function RecordsPatients({
                             id="records-search"
                             type="search"
                             value={q}
-                            placeholder="Name or Patient ID"
+                            placeholder="Name, Patient ID or serial number"
                             maxLength={60}
                             autoComplete="off"
                             onChange={(e) => search(e.target.value)}

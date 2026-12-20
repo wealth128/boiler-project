@@ -75,6 +75,6 @@ export type ImportBatchRow = {
 export type ImportLimits = {
     max_rows: number;
     max_mb: number;
-    /** "January 2026" */
+    /** "January 2016" */
     earliest: string;
 };

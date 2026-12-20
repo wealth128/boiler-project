@@ -14,7 +14,7 @@ use PhpOffice\PhpSpreadsheet\Spreadsheet;
  * Builds downtime import files for the tests: .xlsx (with real Excel date
  * and time cells, or a real formula cell) and .csv.
  *
- * A row is a list of 17 values in the order of ImportColumns, or an array
+ * A row is a list of 18 values in the order of ImportColumns, or an array
  * keyed by column key (visit_date, visit_time, ...). Missing columns stay empty.
  */
 final class ImportFile
@@ -169,7 +169,7 @@ final class ImportFile
     }
 
     /**
-     * A row as 17 cells in column order, from a list or from values keyed by column.
+     * A row as 18 cells in column order, from a list or from values keyed by column.
      *
      * @param  array<int|string, mixed>  $row
      * @return list<mixed>

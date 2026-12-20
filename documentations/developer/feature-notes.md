@@ -132,12 +132,14 @@ Rules marked *(planning)* come from `planning/project-history.md`, section 4, an
 
 - Only Encoder and Admin (`role:encoder,admin` on the routes, and the `encode-visits` Gate again inside `EncodeController` and `PatientSearchController`).
 - Only ER encodes in v1.0 *(planning)*: `Office::encodingOn()` is true for ER only, and the account form offers only ER to an encoder. ER encoders and Admin may choose any category; another office's encoder is held to that office's category (`VisitRequest::categoryRule()`).
-- Fields: last name, first name, M.I., sex, birthdate, age (auto from birthdate, editable), branch, rank (must belong to the chosen branch), diagnosis, "Other (specify)" text, category, remarks. There is no AFP serial number. M.I. is saved in capitals without periods.
+- Fields: last name, first name, M.I., sex, birthdate, age (auto from birthdate, editable), branch, rank (must belong to the chosen branch), diagnosis, "Other (specify)" text, category, remarks. The AFP serial number is for personnel and retirees only and never required (decided 2026-12-20): an AFP branch, or a type under "Others" with `ranks.has_serial` (Retiree). M.I. is saved in capitals without periods.
+- **Personnel or Civilian** is chosen first (`patient-kind-field.tsx`). It is not sent or saved: the branch says the same (`branches.is_afp`). A serial number sent for someone who has none is ignored, and the one on file stays.
+- A serial number belongs to one person: `VisitRequest::serialRule()` refuses one that is on file for another patient not in Trash.
 - Only active list items are accepted: a branch that is switched on, a rank or diagnosis not in Trash. When editing, the visit's current item is still accepted.
-- Name, M.I., sex and birthdate live on the patient: saving a returning patient corrects all their visits. Branch, rank, age and diagnosis live on the visit.
+- Name, M.I., sex, birthdate and serial number live on the patient: saving a returning patient corrects all their visits. Branch, rank, age and diagnosis live on the visit.
 - Duplicate guard: a new patient with the same last name, first name and birthdate as one already on file (not in Trash) is stopped with "A patient with this name and birthdate already exists." The encoder either uses that patient or confirms "save as new" (`confirm_new_patient`).
 - Races: saving a guarded new patient takes the lock `new-patient:<sha1 of the folded name and birthdate>` (case and accents ignored, the way MySQL compares) and checks again inside the transaction. The patient search is limited to 60 a minute (`patient-search`).
-- Patient search: at least 2 characters, at most 10 results, matches the start of the last name (or "last first") or the Patient ID, never returns a patient in Trash, and gives the branch and rank of the patient's latest visit.
+- Patient search: at least 2 characters, at most 10 results, matches the start of the last name (or "last first"), the Patient ID or a serial number (3 digits or more, `RecordSearch::isSerial`), never returns a patient in Trash, and gives the branch and rank of the patient's latest visit.
 - A patient in Trash cannot get a new visit. A new visit cannot be saved while the current month is closed.
 - A transfer is just a new visit in the new category; there is no transfer screen *(planning)*.
 - `?return=` after "Edit" from Records only ever goes to `/records/visits` on this site (`ReturnToRecords`).
@@ -183,7 +185,7 @@ Rules marked *(planning)* come from `planning/project-history.md`, section 4, an
 | Part | File |
 |---|---|
 | Controller and requests | `app/Http/Controllers/Records/ImportController.php`, `app/Http/Requests/Records/UploadImportRequest.php`, `ConfirmImportRequest.php` |
-| Checking every row | `app/Services/Import/ImportAnalyzer.php` (uses `app/Services/VisitFields.php`, the same rules as Encode), `ImportRowResult.php`, `ImportColumns.php` (the 17 columns), `ImportOutcome.php` |
+| Checking every row | `app/Services/Import/ImportAnalyzer.php` (uses `app/Services/VisitFields.php`, the same rules as Encode), `ImportRowResult.php`, `ImportColumns.php` (the 18 columns), `ImportOutcome.php` |
 | Reading files | `ImportSheetReader.php`, `SheetRows.php`, `CsvRows.php`, `VisitsWorkbook.php`, `ImportFileException.php` |
 | Keeping the uploaded file for an hour | `ImportFileStore.php`, `StagedImport.php` |
 | Saving and undoing | `ImportService.php` |
@@ -198,9 +200,10 @@ Rules marked *(planning)* come from `planning/project-history.md`, section 4, an
 
 - Admin only (`role:admin` and the `import-visits` Gate). The other three roles get 403 on every import route.
 - File: `.xlsx` (sheet "Visits", else the first sheet) or `.csv`; header row required; 2 MB (`ImportColumns::MAX_KILOBYTES` 2048) and 2,000 rows (`MAX_ROWS`). A bigger file is refused with "Split it into smaller files", never cut. An .xlsx over 20 MB once unpacked (`ImportSheetReader::MAX_UNPACKED_BYTES`) is refused before it is read. A CSV that is not valid UTF-8 is converted from Windows-1252.
-- Visit dates are not in the future, not before 2026-01-01 (`ImportColumns::EARLIEST_DATE`) and not in a closed month.
+- Visit dates are not in the future, not before 2016-01-01 (`ImportColumns::EARLIEST_DATE`, so old records can be imported) and not in a closed month.
 - Nothing is saved until Confirm. Confirm re-checks every row from the file (the browser sends only row numbers) and saves all chosen rows in one transaction: all or nothing.
-- Warnings are decided by Admin: linked to a patient with the same name and birthdate, possible duplicate visit (unticked by default), same patient twice in the file, typed Other that matches a listed name. Errors are never imported.
+- Warnings are decided by Admin: linked to a patient with the same name and birthdate, possible duplicate visit (unticked by default), same patient twice in the file, typed Other that matches a listed name, another serial number than the one on file. Errors are never imported.
+- Serial number: an error for a type that has none, for a number on file for someone else, or for two people in one file. A patient on file without a number gets the one from the file; a number on file is never changed.
 - Locks: the month locks `month-close:YYYY` (the same ones closing a month takes) for every year of the chosen rows, and `import-confirm:<token>`. Branch, rank and diagnosis are re-read with a lock inside the transaction; one that went to Trash or was switched off since the preview refuses the whole import.
 - One import per file: the file is claimed by an atomic rename. A second confirm says "This file was already imported."
 - The uploaded file waits at most 60 minutes in `storage/app/private/imports` under a random name, only for the user who uploaded it. The scheduled task `import-files-purge` removes old files every 15 minutes. The folder is left out of the backup zip.
@@ -268,7 +271,7 @@ Rules marked *(planning)* come from `planning/project-history.md`, section 4, an
 - Admin and Viewer only (`role:admin,viewer`, `view-reports`).
 - Each patient is counted once per category per period, using their latest visit (latest time, then highest id) in that category and period. "Visits" counts every visit. The Diagnosis table counts every visit, so it adds up to Visits. Visits in Trash are never counted. See `database-guide.md`, "How report counts are made".
 - The Summary counts each patient once across all categories, using their latest visit in any category. Its total can be lower than the three categories added together; the page says so. The Summary diagnosis table is the Top 20 and has no "Others" line; each category page lists every diagnosis.
-- Defaults come from the URL through `ReportFilters`: last month, tab ER. A bad value falls back to the default instead of an error. The Month and Year lists start in January 2026 (`ReportFilters::FIRST_YEAR`).
+- Defaults come from the URL through `ReportFilters`: last month, tab ER. A bad value falls back to the default instead of an error. The Month and Year lists start in January 2016 (`ReportBuilder::EARLIEST_DATA`).
 - The report always holds every category; the tab only chooses what to show. Print and PDF can be "This category" or "All categories" (`?scope=all`), each category on its own page. Excel always has every sheet (Summary, OPD, ER, Admission) plus a very hidden sheet "Chart data".
 - A closed month, and a quarter or year whose months are all closed, show their saved copy. Anything else is counted live (or taken from the cache). A report that is not final shows "Not final – month still open", "Not final – no saved copy" or "Not final – custom range", with no signature pictures.
 - Excel cells that start with `=`, `+`, `-` or `@` are written as text. There is no formula in any file. PDF is made with remote resources and PHP switched off.

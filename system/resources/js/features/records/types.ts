@@ -59,6 +59,8 @@ export type PatientRecord = {
     sex: Sex;
     /** "1990-05-01" */
     birthdate: string;
+    /** AFP serial number. Null for who has none, and when it is not known yet. */
+    serial_no: string | null;
     /** Visits not in Trash. */
     visit_count: number;
 };

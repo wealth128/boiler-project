@@ -106,10 +106,11 @@ One row per person. Name, sex and birthdate live here, so a correction fixes all
 | `last_name`, `first_name` (60), `middle_initial` (2, nullable) | Name; M.I. is saved in capitals without periods |
 | `sex` | `Male` or `Female` |
 | `birthdate` | Date |
+| `serial_no` (20, nullable) | AFP serial number, personnel and retirees only, in capitals. Empty for everyone else and while it is not known. Not unique in the database (a patient in Trash keeps theirs); Encode and the import refuse a number that is on file for someone else |
 | `import_batch_id` (FK, nullable) | Set only for a patient first created by a downtime import (used by Undo import) |
 | `deleted_at`, `deleted_by`, `delete_reason` | Soft delete |
 
-Indexes: (`last_name`, `first_name`) and (`deleted_at`, `last_name`, `first_name`) for the name search and the sorted lists.
+Indexes: (`serial_no`), (`last_name`, `first_name`) and (`deleted_at`, `last_name`, `first_name`) for the name search and the sorted lists.
 
 ### visits
 One row per visit. This is what reports count.
@@ -222,7 +223,7 @@ The rows with number 1 are joined to `patients`, `branches` and `ranks` and coun
 
 **AFP or others.** Patients are split by the branch's `is_afp` flag (Army, Navy, Air Force and Marines against Others).
 
-**Previous period.** Compared with the period of the same length just before: a whole number of months (month, quarter, year) with the same number of months before, any other range with the same number of days before. It is left out (`null`) when that earlier period starts before 2026-01-01 (`ReportBuilder::EARLIEST_DATA`). The percent change is a dash when the earlier figure is 0.
+**Previous period.** Compared with the period of the same length just before: a whole number of months (month, quarter, year) with the same number of months before, any other range with the same number of days before. It is left out (`null`) when that earlier period starts before 2016-01-01 (`ReportBuilder::EARLIEST_DATA`, the oldest day the system accepts), or before 2026-01-01 (`SYSTEM_START`) and no old visits were imported for it. The percent change is a dash when the earlier figure is 0.
 
 **Daily census.** Visits per category: one row for each day when the period is 31 days or fewer (`DAILY_MAX_DAYS`), otherwise one row for each month. Days and months with no visits are listed. The busiest day (or month) is named; on a tie the earlier one. On screen the table shows only the totals and the busiest day; the days are in the chart, and in Excel on the very hidden sheet "Chart data".
 
@@ -331,5 +332,6 @@ Also in the backup folder, but not part of a run: `audit-archive_YYYY-MM-DD.csv.
 | `2026_10_20_000001_create_import_batches_table` | `import_batches`, `visits.written_by`, `visits.import_batch_id`, `patients.import_batch_id` |
 | `2026_10_26_000001_create_audit_prune_runs_table` | `audit_prune_runs` |
 | `2026_10_26_000002_add_performance_indexes` | Three indexes (see *visits*, *patients*, *audit_logs*) |
+| `2026_12_20_000001_add_serial_numbers` | `patients.serial_no` and its index; `ranks.has_serial` (true for Retiree) |
 
 Rules for a new migration: add a migration, never edit an old one. A new table that holds records people may delete follows the soft-delete rule (`MovesToTrash`) and needs delete reasons, Trash rows, audit entries and a Policy block. A new model that can change a report number must use `BumpsReportVersion`. A new model that can turn an Admin warning bar on or off must use `ClearsAdminAlerts`. Add the model to the morph map before it is written to the audit log. `census:update` runs migrations as the MySQL root login, because the `census_app` account has no right to alter tables.

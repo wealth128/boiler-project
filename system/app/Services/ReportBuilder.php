@@ -46,7 +46,7 @@ use InvalidArgumentException;
  *     diagnoses [{label, count}]            the top 20, per VISIT, highest first
  *   }
  *   daily {by: day|month, rows: [{label, counts: {category: visits}}]}
- *   previous {label, patients, visits}|null    the period of the same length before; null before January 2026
+ *   previous {label, patients, visits}|null    the period of the same length before; null when nothing is on file that far back
  *
  * Everything is counted with grouped SQL queries and bindings only.
  */
@@ -55,8 +55,14 @@ class ReportBuilder
     /** Bump when the array shape changes, so old saved copies are not mistaken for new ones. */
     public const VERSION = 4;
 
-    /** Nothing was encoded before this day, so there is nothing to compare an earlier period with. */
-    public const EARLIEST_DATA = '2026-01-01';
+    /**
+     * The oldest day the system accepts: old records back to here may be imported
+     * (ImportColumns::EARLIEST_DATE), and the Reports lists start here.
+     */
+    public const EARLIEST_DATA = '2016-01-01';
+
+    /** The first day visits were encoded in the system itself. Anything older was imported. */
+    public const SYSTEM_START = '2026-01-01';
 
     /** Lines of the Summary diagnosis table. */
     public const TOP_DIAGNOSES = 20;
@@ -681,7 +687,9 @@ class ReportBuilder
      * one, counted the same way as the grand total. A whole number of months
      * (a month, a quarter, a year) is compared with the same number of months
      * before; any other range with the same number of days before. Null when
-     * that period starts before EARLIEST_DATA.
+     * that period starts before EARLIEST_DATA, or before the system started
+     * (SYSTEM_START) with no old visits imported for it: "0 patients before"
+     * would not be true, the old records are just not in the system.
      *
      * @return array{label: string, patients: int, visits: int}|null
      */
@@ -707,6 +715,12 @@ class ReportBuilder
             return null;
         }
 
-        return ['label' => $label, ...$this->grandTotals($start, $from, $categories)];
+        $totals = $this->grandTotals($start, $from, $categories);
+
+        if ($totals['visits'] === 0 && $start->lessThan(CarbonImmutable::parse(self::SYSTEM_START, $from->timezone))) {
+            return null;
+        }
+
+        return ['label' => $label, ...$totals];
     }
 }

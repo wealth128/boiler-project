@@ -457,7 +457,7 @@ it('falls back to the defaults for bad URL values', function (string $query) {
     'unknown type' => ['type=weekly'],
     'bad month' => ['type=monthly&month=garbage'],
     'month in the future' => ['type=monthly&month=2026-12'],
-    'month before the lists start' => ['type=monthly&month=2025-12'],
+    'month before the lists start' => ['type=monthly&month=2015-12'],
     'month array' => ['type=monthly&month[]=2026-08'],
     'bad category' => ['category=XYZ'],
     'category array' => ['category[]=ER'],
@@ -475,34 +475,40 @@ it('falls back for a bad quarter, year or a quarter that has not started', funct
 })->with([
     'quarter 9' => ['type=quarterly&quarter=9&year=2026', 'Q3 2026 (Jul–Sep)'],
     'quarter text' => ['type=quarterly&quarter=x&year=2026', 'Q3 2026 (Jul–Sep)'],
-    'year too old' => ['type=quarterly&quarter=1&year=2025', 'Q1 2026 (Jan–Mar)'],
+    'year too old' => ['type=quarterly&quarter=1&year=2015', 'Q1 2026 (Jan–Mar)'],
+    'an old year is fine' => ['type=quarterly&quarter=1&year=2019', 'Q1 2019 (Jan–Mar)'],
     'year in the future' => ['type=annual&year=2031', 'Calendar Year 2026'],
     'year text' => ['type=annual&year=abc', 'Calendar Year 2026'],
     'current quarter is fine' => ['type=quarterly&quarter=4&year=2026', 'Q4 2026 (Oct–Dec)'],
 ]);
 
-it('lists months from January 2026 up to this month, newest first', function () {
+it('lists months from January 2016 up to this month, newest first', function () {
     census($this, '2026-03-14 09:00'); // visits don't change where the list starts
 
     $options = $this->actingAs($this->admin)->get('/reports')->inertiaProps('options');
 
-    expect(array_column($options['months'], 'value'))->toBe([
-        '2026-10', '2026-09', '2026-08', '2026-07', '2026-06', '2026-05', '2026-04', '2026-03', '2026-02', '2026-01',
-    ])
+    $months = array_column($options['months'], 'value');
+
+    // Ten full years, then January to October 2026.
+    expect($months)->toHaveCount(130)
+        ->and(array_slice($months, 0, 3))->toBe(['2026-10', '2026-09', '2026-08'])
+        ->and(end($months))->toBe('2016-01')
         ->and($options['months'][0]['label'])->toBe('October 2026')
-        ->and($options['years'])->toBe(['2026'])
+        ->and($options['years'])->toBe(['2026', '2025', '2024', '2023', '2022', '2021', '2020', '2019', '2018', '2017', '2016'])
         ->and($options['categories'])->toBe(['OPD', 'ER', 'Admission']);
 });
 
-it('keeps January 2026 as the start when the date moves into 2027', function () {
+it('keeps January 2016 as the start when the date moves into 2027', function () {
     $this->travelTo(Carbon::parse('2027-02-10 10:00', 'Asia/Manila'));
 
     $options = $this->actingAs($this->admin)->get('/reports')->inertiaProps('options');
 
-    expect($options['months'])->toHaveCount(14)
+    expect($options['months'])->toHaveCount(134)
         ->and($options['months'][0]['value'])->toBe('2027-02')
-        ->and($options['months'][13]['value'])->toBe('2026-01')
-        ->and($options['years'])->toBe(['2027', '2026']);
+        ->and($options['months'][133]['value'])->toBe('2016-01')
+        ->and($options['years'])->toHaveCount(12)
+        ->and($options['years'][0])->toBe('2027')
+        ->and($options['years'][11])->toBe('2016');
 });
 
 it('puts the hospital name, office and signatures from the settings on the sheet', function () {

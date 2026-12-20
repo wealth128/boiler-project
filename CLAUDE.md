@@ -28,7 +28,7 @@ When updating vite-plus, update the vite alias in package.json to the same versi
 - **Closed month:** no edits or deletes until reopened. Closing saves a report snapshot.
 - **Every** create, update, delete, restore, permanent delete, close/reopen, unlock and list change writes to `audit_logs`.
 - Reports count **each patient once per category per period**. Deleted visits are excluded.
-- Patient fields: auto Patient ID, last/first name, M.I., sex (Male/Female), **birthdate**, **age (auto from birthdate, editable)**, branch, rank (filtered by branch), diagnosis (+ Other: specify), category, remarks. **No AFP serial number.**
+- Patient fields: auto Patient ID, last/first name, M.I., sex (Male/Female), **birthdate**, **age (auto from birthdate, editable)**, branch, rank (filtered by branch), diagnosis (+ Other: specify), category, remarks, **AFP serial number (personnel and retirees only, may be blank; decided 2026-12-20)**. The encoder first chooses Personnel (AFP branches) or Civilian (Others); of the civilians only a Retiree has a serial number (`ranks.has_serial`).
 - Follow planning/security.md section 2 in every step.
 
 ## File Structure Rule

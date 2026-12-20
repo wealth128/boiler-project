@@ -400,7 +400,7 @@ class ImportService
                 throw ValidationException::withMessages(['import' => "Row {$row->number}: the patient was changed or removed after the preview. Nothing was imported. Check the preview again."]);
             }
 
-            return [$patient, false];
+            return [$this->withSerial($patient, $who['serial_no'] ?? null), false];
         }
 
         if (! $row->saveAsNew) {
@@ -413,11 +413,24 @@ class ImportService
                 ->first();
 
             if ($patient !== null) {
-                return [$patient, false];
+                return [$this->withSerial($patient, $who['serial_no'] ?? null), false];
             }
         }
 
         return [Patient::create([...$who, 'import_batch_id' => $batch->id]), true];
+    }
+
+    /**
+     * A patient on file without a serial number gets the one in the row. One
+     * that is already on file is never changed by an import.
+     */
+    private function withSerial(Patient $patient, ?string $serialNo): Patient
+    {
+        if ($serialNo !== null && $patient->serial_no === null) {
+            $patient->update(['serial_no' => $serialNo]);
+        }
+
+        return $patient;
     }
 
     /**

@@ -6,7 +6,9 @@ import AppLayout from '@/layouts/app-layout';
 import AuthLayout from '@/layouts/auth-layout';
 import SettingsLayout from '@/layouts/settings/layout';
 
-const appName = import.meta.env.VITE_APP_NAME || 'Laravel';
+// Shown in the browser tab after the page name. Fixed here on purpose: the release is built
+// in a clean copy without .env, where VITE_APP_NAME is empty.
+const appName = 'Patient Encoding & Reports';
 
 // The starter kit's own account pages (profile, password, appearance).
 // Not the Dropdown Lists screen, which lives at /settings/lists.

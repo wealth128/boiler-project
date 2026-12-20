@@ -61,7 +61,7 @@ export function DismissibleAlert({
         <div
             role={level === 'error' ? 'alert' : 'status'}
             className={cn(
-                'flex items-start gap-2 rounded-md border px-3 py-2 text-sm font-medium print:hidden',
+                'flex items-start gap-2 rounded-md border px-3 py-1 text-sm font-medium print:hidden',
                 level === 'error'
                     ? 'border-bad bg-bad-soft text-bad'
                     : 'border-warn bg-warn-soft text-warn',

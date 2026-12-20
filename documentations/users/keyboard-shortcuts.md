@@ -39,6 +39,7 @@ These work the same on every screen.
 | Dropdown list (a box with a small arrow) | Type the first letters | Jump to that choice, for example **D** for "Duplicate entry" |
 | | **Alt + ↓** | Open the list. Then **↑ / ↓** to choose and **Enter** to pick. **Esc** closes it without changing |
 | | **↑ / ↓** (list closed) | Change the choice. On filters, **Rows per page** and the page jump, the screen reloads at each press, so open the list first with **Alt + ↓** |
+| **Patient is** (Personnel / Civilian) | **← / →** or **↑ / ↓** | Choose Personnel or Civilian. **Space** chooses the first one when none is chosen |
 | **Sex** (Male / Female) | **← / →** or **↑ / ↓** | Switch between Male and Female |
 | Date box (From, To, Birthdate) | Type the numbers | Fill the month, day and year. **← / →** move between them. **↑ / ↓** change the part you are on |
 | Number box (Age, From age, To age) | **↑ / ↓** | Add or subtract 1 |
@@ -152,7 +153,7 @@ The **Backups** screen shows no bars. **System health** shows them without an **
 
 | Key | What it does |
 |---|---|
-| **Enter** | Save (**Save & New**, or **Save changes** when editing) from any box, list or the Sex buttons. Not from **Find returning patient** |
+| **Enter** | Save (**Save & New**, or **Save changes** when editing) from any box, list, the Personnel / Civilian buttons or the Sex buttons. Not from **Find returning patient** |
 | **Ctrl + Enter** | Save from inside **Remarks** (there, **Enter** alone starts a new line) |
 | **Enter** or **Space** on a button | Press it: **Save & New**, **Clear**, **Not this patient**, **Cancel edit**, **Use this patient**, **No, save as a new patient** |
 
@@ -162,7 +163,7 @@ After **Save & New** the form clears and the cursor goes back to **Find returnin
 
 | Key | What it does |
 |---|---|
-| Type 2 or more letters | Search by last name ("Santos" or "Santos, Ma") or Patient ID ("P-000012" or "12"). Up to 10 patients show |
+| Type 2 or more letters | Search by last name ("Santos" or "Santos, Ma") or Patient ID ("P-000012" or "12"), or at least 3 numbers of a serial number ("812"). Up to 10 patients show |
 | **↓** | Move from the box into the results |
 | **↑ / ↓** | Move between results. **↑** on the first result goes back to the box |
 | **Enter** | Pick the highlighted patient. The cursor jumps to the first empty field, usually **Diagnosis** |
@@ -174,9 +175,9 @@ The cursor jumps to the yellow box. **Tab** to **Use this patient**, then **Ente
 
 ### Where the cursor goes
 
-**Tab** order: **Find returning patient** → (results) → **Not this patient** (after a patient is picked) → **Last name** → **First name** → **M.I.** → **Sex** → **Birthdate** → **Age** → **Branch of service** → **Rank** or **Type** → (Specify) → **Diagnosis** → (Specify diagnosis) → **Category** → **Remarks** → (yellow warning buttons) → **Save & New** → **Clear** → **Edit** links under **My entries today**.
+**Tab** order: **Find returning patient** → (results) → **Not this patient** (after a patient is picked) → **Personnel** / **Civilian** → **Last name** → **First name** → **M.I.** → **Sex** → **Birthdate** → **Age** → **Branch of service** → **Rank** or **Type** → (Specify) → **Serial No.** (Personnel and Retiree) → **Diagnosis** → (Specify diagnosis) → **Category** → **Remarks** → (yellow warning buttons) → **Save & New** → **Clear** → **Edit** links under **My entries today**.
 
-- **Category** is skipped when your office sets it. **(Specify)** shows only for "Other (specify)".
+- **Branch of service** is skipped for a Civilian, and until Personnel or Civilian is chosen. **Category** is skipped when your office sets it. **(Specify)** shows only for "Other (specify)".
 - **Something is missing or wrong:** the cursor jumps to the first box with a message.
 - Editing a visit (**Edit** under **My entries today**, then **Enter**): **Cancel edit** replaces the search box and **Last name** has the cursor. From Patient Records, **Save changes** or **Cancel edit** goes back there with the same filters and page.
 

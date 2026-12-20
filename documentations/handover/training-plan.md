@@ -47,6 +47,7 @@ Tick a task only when the person did it without help.
 |---|---|---|
 | ☐ | Log in with the temporary password and choose your own | **Encode Patient** opens |
 | ☐ | Write in a new patient and click **Save & New** | A green message with the Patient ID |
+| ☐ | Write in a dependent, a retiree, and a soldier whose serial number is not known yet | **Civilian** with a **Type**; the retiree with a **Serial No.**; **Personnel** with an empty **Serial No.** (never a made-up number) |
 | ☐ | Find a returning patient and write in a new visit | The same Patient ID as before |
 | ☐ | Write in a patient who already exists, as if new | You see "A patient with this name and birthdate already exists." and know which choice is right |
 | ☐ | Write in a diagnosis that is not on the list | "Other (specify)" with the typed name |

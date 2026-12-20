@@ -44,7 +44,7 @@ export function RecordsTabs({ current, url }: RecordsTabsProps) {
     return (
         <nav
             aria-label="Patient Records"
-            className="mb-4 flex flex-wrap gap-1 border-b"
+            className="mb-3 flex flex-wrap gap-1 border-b"
         >
             {tabs.map((tab) => (
                 <Link

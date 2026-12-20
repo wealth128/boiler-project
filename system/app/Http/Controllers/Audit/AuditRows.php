@@ -59,6 +59,7 @@ final class AuditRows
         'first_name' => 'First name',
         'middle_initial' => 'M.I.',
         'birthdate' => 'Birthdate',
+        'serial_no' => 'Serial No.',
         'min_age' => 'From age',
         'max_age' => 'To age',
         'sort_order' => 'Order',

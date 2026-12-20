@@ -17,18 +17,25 @@ import { formatDateTime, today } from '@/lib/dates';
 import { patientName } from '@/lib/format';
 import type { Category } from '@/types';
 import { DuplicateWarning } from './duplicate-warning';
+import { PatientKindField } from './patient-kind-field';
 import { PatientSearch } from './patient-search';
 import { SexField } from './sex-field';
 import type {
     BranchOption,
     DiagnosisOption,
     EditingVisit,
+    PatientKind,
     PatientMatch,
     RankOption,
     VisitFormData,
     VisitFormField,
 } from './types';
-import { FIELD_ORDER, normalizeMiddleInitial, validateVisit } from './validate';
+import {
+    FIELD_ORDER,
+    normalizeMiddleInitial,
+    normalizeSerial,
+    validateVisit,
+} from './validate';
 
 export type VisitFormProps = {
     branches: BranchOption[];
@@ -50,6 +57,7 @@ export type VisitFormProps = {
 /** Element id that gets focus when a field has an error. */
 const FIELD_ID: Record<VisitFormField, string> = {
     patient_id: 'encode-search',
+    patient_kind: 'encode-kind',
     last_name: 'encode-last-name',
     first_name: 'encode-first-name',
     middle_initial: 'encode-mi',
@@ -59,14 +67,26 @@ const FIELD_ID: Record<VisitFormField, string> = {
     branch_id: 'encode-branch',
     rank_id: 'encode-rank',
     rank_other: 'encode-rank-other',
+    serial_no: 'encode-serial',
     diagnosis_id: 'encode-diagnosis',
     diagnosis_other: 'encode-diagnosis-other',
     category: 'encode-category',
     remarks: 'encode-remarks',
 };
 
+/** Personnel for an AFP branch, Civilian for "Others", "" for no branch. */
+function kindOfBranch(
+    branches: BranchOption[],
+    branchId: number | null,
+): PatientKind | '' {
+    const branch = branches.find((b) => b.id === branchId);
+
+    return branch ? (branch.is_afp ? 'personnel' : 'civilian') : '';
+}
+
 function blankForm(category: Category): VisitFormData {
     return {
+        patient_kind: '',
         patient_id: null,
         last_name: '',
         first_name: '',
@@ -77,6 +97,7 @@ function blankForm(category: Category): VisitFormData {
         branch_id: '',
         rank_id: '',
         rank_other: '',
+        serial_no: '',
         diagnosis_id: '',
         diagnosis_other: '',
         category,
@@ -84,8 +105,12 @@ function blankForm(category: Category): VisitFormData {
     };
 }
 
-function formFromVisit(visit: EditingVisit): VisitFormData {
+function formFromVisit(
+    visit: EditingVisit,
+    branches: BranchOption[],
+): VisitFormData {
     return {
+        patient_kind: kindOfBranch(branches, visit.branch_id),
         patient_id: visit.patient.id,
         last_name: visit.patient.last_name,
         first_name: visit.patient.first_name,
@@ -96,6 +121,7 @@ function formFromVisit(visit: EditingVisit): VisitFormData {
         branch_id: String(visit.branch_id),
         rank_id: String(visit.rank_id),
         rank_other: visit.rank_other ?? '',
+        serial_no: visit.patient.serial_no ?? '',
         diagnosis_id: String(visit.diagnosis_id),
         diagnosis_other: visit.diagnosis_other ?? '',
         category: visit.category,
@@ -123,7 +149,7 @@ export function VisitForm({
     returnTo = null,
 }: VisitFormProps) {
     const form = useForm<VisitFormData>(
-        editing ? formFromVisit(editing) : blankForm(defaultCategory),
+        editing ? formFromVisit(editing, branches) : blankForm(defaultCategory),
     );
     const { data } = form;
 
@@ -137,7 +163,14 @@ export function VisitForm({
     );
     const rank = rankOptions.find((r) => String(r.id) === data.rank_id);
     const diagnosis = diagnoses.find((d) => String(d.id) === data.diagnosis_id);
-    const rankIsType = branch?.is_afp === false;
+    const isCivilian = data.patient_kind === 'civilian';
+    const rankIsType = isCivilian;
+    // Personnel and retirees have a serial number.
+    const hasSerial = !isCivilian || rank?.has_serial === true;
+    // Personnel pick an AFP branch; a civilian is under "Others".
+    const branchOptions = branches.filter(
+        (b) => data.patient_kind !== '' && b.is_afp !== isCivilian,
+    );
     const rankLabel = rankIsType ? 'Type' : 'Rank';
 
     // Age is counted on the visit's day: today for a new visit.
@@ -185,6 +218,32 @@ export function VisitForm({
     }
 
     /**
+     * Personnel or Civilian: start branch and rank over. With one branch to
+     * choose from ("Others" for a civilian), it is filled in. A typed serial
+     * number is kept: it is only sent when its box shows.
+     */
+    function changeKind(kind: PatientKind) {
+        const options = branches.filter(
+            (b) => b.is_afp === (kind === 'personnel'),
+        );
+
+        form.setData((current) => ({
+            ...current,
+            patient_kind: kind,
+            branch_id: options.length === 1 ? String(options[0].id) : '',
+            rank_id: '',
+            rank_other: '',
+        }));
+        form.clearErrors(
+            'patient_kind',
+            'branch_id',
+            'rank_id',
+            'rank_other',
+            'serial_no',
+        );
+    }
+
+    /**
      * A returning patient: fill name, M.I., sex and birthdate, and the
      * branch and rank of their latest visit (when still on the lists).
      */
@@ -201,12 +260,16 @@ export function VisitForm({
 
         const next: VisitFormData = {
             ...data,
+            patient_kind: branchOk
+                ? kindOfBranch(branches, last.branch_id)
+                : '',
             patient_id: match.id,
             last_name: match.last_name,
             first_name: match.first_name,
             middle_initial: match.middle_initial ?? '',
             sex: match.sex,
             birthdate: match.birthdate,
+            serial_no: match.serial_no ?? '',
             age: age === null ? '' : String(age),
             branch_id: branchOk ? String(last.branch_id) : '',
             rank_id: rankOk ? String(last.rank_id) : '',
@@ -219,9 +282,9 @@ export function VisitForm({
         setQuery(match.patient_no);
 
         // Continue at the first field still empty, usually Diagnosis.
-        const empty = (['branch_id', 'rank_id', 'diagnosis_id'] as const).find(
-            (field) => next[field] === '',
-        );
+        const empty = (
+            ['patient_kind', 'branch_id', 'rank_id', 'diagnosis_id'] as const
+        ).find((field) => next[field] === '');
         window.setTimeout(() => focusField(empty ?? 'diagnosis_id'));
     }
 
@@ -247,7 +310,12 @@ export function VisitForm({
             return;
         }
 
-        const errors = validateVisit(data, { rank, diagnosis, rankIsType });
+        const errors = validateVisit(data, {
+            rank,
+            diagnosis,
+            rankIsType,
+            hasSerial,
+        });
 
         form.clearErrors();
 
@@ -258,9 +326,10 @@ export function VisitForm({
             return;
         }
 
-        form.transform((values) => ({
+        form.transform(({ patient_kind: _kind, ...values }) => ({
             ...values,
             middle_initial: normalizeMiddleInitial(values.middle_initial),
+            serial_no: hasSerial ? normalizeSerial(values.serial_no) : '',
             ...(confirmNewPatient ? { confirm_new_patient: true } : {}),
             ...(editing && returnTo ? { return_to: returnTo } : {}),
         }));
@@ -298,6 +367,7 @@ export function VisitForm({
             middle_initial: match.middle_initial ?? '',
             sex: match.sex,
             birthdate: match.birthdate,
+            serial_no: match.serial_no ?? current.serial_no,
         }));
         form.clearErrors();
         setSelected(match);
@@ -354,7 +424,7 @@ export function VisitForm({
         form.errors[field] ? true : undefined;
 
     return (
-        <div className="grid gap-4 p-4">
+        <div className="grid gap-3 p-4 lg:py-3">
             {editing ? (
                 <div className="flex flex-wrap items-center gap-2.5 rounded-md bg-warn-soft px-3 py-2 font-medium text-warn">
                     Editing {editing.visit_no} · {patientName(editing.patient)}
@@ -373,7 +443,7 @@ export function VisitForm({
                 />
             )}
 
-            <div className="flex flex-wrap items-center gap-x-6 gap-y-2 rounded-md border border-dashed px-3 py-2.5">
+            <div className="flex flex-wrap items-center gap-x-6 gap-y-1.5 rounded-md border border-dashed px-3 py-1.5">
                 <AutoValue label="Patient ID">
                     <span className="font-mono">
                         {patient?.patient_no ?? nextPatientNo}
@@ -412,9 +482,23 @@ export function VisitForm({
                 onSubmit={submit}
                 onKeyDown={onKeyDown}
                 noValidate
-                className="grid gap-4"
+                className="grid gap-3"
             >
-                <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+                <div className="grid gap-x-4 gap-y-3 md:grid-cols-2 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1.2fr)_minmax(0,1.2fr)_4.5rem]">
+                    <div className="grid content-start gap-1.5">
+                        <span
+                            id="encode-kind-label"
+                            className="text-sm leading-none font-medium"
+                        >
+                            Patient is <RequiredMark />
+                        </span>
+                        <PatientKindField
+                            value={data.patient_kind}
+                            onChange={changeKind}
+                            invalid={invalid('patient_kind')}
+                        />
+                        <FieldError message={form.errors.patient_kind} />
+                    </div>
                     <Field
                         id={FIELD_ID.last_name}
                         label="Last name"
@@ -475,7 +559,7 @@ export function VisitForm({
                     </Field>
                 </div>
 
-                <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+                <div className="grid gap-x-4 gap-y-3 md:grid-cols-2 lg:grid-cols-3">
                     <div className="grid content-start gap-1.5">
                         <span
                             id="encode-sex-label"
@@ -530,7 +614,13 @@ export function VisitForm({
                     </Field>
                 </div>
 
-                <div className="grid gap-4 sm:grid-cols-2">
+                <div
+                    className={
+                        hasSerial
+                            ? 'grid gap-x-4 gap-y-3 sm:grid-cols-2 lg:grid-cols-3'
+                            : 'grid gap-x-4 gap-y-3 sm:grid-cols-2'
+                    }
+                >
                     <Field
                         id={FIELD_ID.branch_id}
                         label="Branch of service"
@@ -541,10 +631,19 @@ export function VisitForm({
                             id={FIELD_ID.branch_id}
                             value={data.branch_id}
                             onChange={(e) => changeBranch(e.target.value)}
+                            disabled={
+                                data.patient_kind === '' ||
+                                (branchOptions.length === 1 &&
+                                    branch !== undefined)
+                            }
                             aria-invalid={invalid('branch_id')}
                         >
-                            <option value="">Select branch</option>
-                            {branches.map((b) => (
+                            <option value="">
+                                {data.patient_kind === ''
+                                    ? 'Choose above first'
+                                    : 'Select branch'}
+                            </option>
+                            {branchOptions.map((b) => (
                                 <option key={b.id} value={b.id}>
                                     {b.name}
                                 </option>
@@ -598,9 +697,36 @@ export function VisitForm({
                             />
                         )}
                     </Field>
+                    {hasSerial && (
+                        <Field
+                            id={FIELD_ID.serial_no}
+                            label="Serial No."
+                            error={form.errors.serial_no}
+                            hint="Blank if not known"
+                        >
+                            <Input
+                                id={FIELD_ID.serial_no}
+                                value={data.serial_no}
+                                onChange={(e) =>
+                                    form.setData('serial_no', e.target.value)
+                                }
+                                onBlur={(e) =>
+                                    form.setData(
+                                        'serial_no',
+                                        normalizeSerial(e.target.value),
+                                    )
+                                }
+                                maxLength={20}
+                                autoComplete="off"
+                                disabled={data.patient_kind === ''}
+                                className="uppercase"
+                                aria-invalid={invalid('serial_no')}
+                            />
+                        </Field>
+                    )}
                 </div>
 
-                <div className="grid gap-4 sm:grid-cols-2">
+                <div className="grid gap-x-4 gap-y-3 sm:grid-cols-2">
                     <Field
                         id={FIELD_ID.diagnosis_id}
                         label="Diagnosis"
@@ -687,6 +813,7 @@ export function VisitForm({
                         }
                         placeholder="Optional. e.g. From ER, admitted to ward; repeat visit"
                         maxLength={1000}
+                        className="min-h-12"
                         aria-invalid={invalid('remarks')}
                     />
                 </Field>
@@ -762,19 +889,28 @@ function Field({
 }) {
     return (
         <div className="grid content-start gap-1.5">
-            <Label htmlFor={id}>
-                {label}
-                {required && (
-                    <>
-                        {' '}
-                        <RequiredMark />
-                        <span className="sr-only">(required)</span>
-                    </>
+            {/* The hint sits beside the label, so it takes no line of its own. */}
+            <div className="flex items-baseline justify-between gap-2">
+                <Label htmlFor={id} className="shrink-0 leading-none">
+                    <span>
+                        {label}
+                        {required && (
+                            <>
+                                {' '}
+                                <RequiredMark />
+                                <span className="sr-only">(required)</span>
+                            </>
+                        )}
+                    </span>
+                </Label>
+                {hint && (
+                    <span className="truncate text-xs leading-none text-muted-foreground">
+                        {hint}
+                    </span>
                 )}
-            </Label>
+            </div>
             {children}
             <FieldError message={error} />
-            {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
         </div>
     );
 }
@@ -787,7 +923,7 @@ function AutoValue({
     children: ReactNode;
 }) {
     return (
-        <div className="flex flex-col gap-0.5">
+        <div className="flex items-baseline gap-2">
             <span className="text-xs text-muted-foreground">{label}</span>
             <span className="text-sm font-medium">{children}</span>
         </div>

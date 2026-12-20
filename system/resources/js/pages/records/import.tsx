@@ -19,8 +19,8 @@ type Props = {
 };
 
 /**
- * Patient Records > Import: bring visits written during a downtime into the
- * system (Step 6j). Admin only. Download the template, upload the filled
+ * Patient Records > Import: bring visits written during a downtime, or old
+ * records, into the system (Step 6j). Admin only. Download the template, upload the filled
  * file, check the preview, confirm. Past imports can be undone.
  */
 export default function RecordsImport({ preview, limits, batches }: Props) {
@@ -32,7 +32,7 @@ export default function RecordsImport({ preview, limits, batches }: Props) {
 
             <PageHeader
                 title="Patient Records"
-                description={`Import visits written while the system was down. Visits before ${limits.earliest} are not accepted.`}
+                description={`Import visits written while the system was down, or old records. Visits before ${limits.earliest} are not accepted.`}
             />
 
             <RecordsTabs current="import" url={url} />

@@ -29,7 +29,7 @@ Every path is inside `system/` unless it starts with `planning/` or `documentati
 
 ## 1. Add a field to the visit
 
-**Ask the project owner first.** Every new field is more patient data to protect and more work for the encoder. The AFP serial number was left out on purpose.
+**Ask the project owner first.** Every new field is more patient data to protect and more work for the encoder.
 
 Follow an existing field through the code. `remarks` is the simplest: `git grep -n remarks -- app resources database tests` shows every place.
 
@@ -47,7 +47,7 @@ Follow an existing field through the code. `remarks` is the simplest: `git grep 
 | 10 | `database/factories/VisitFactory.php` and the tests | A value for tests; a test for right, missing and too long |
 | 11 | Documents | User manual, downtime procedure, database guide |
 
-A field of the **patient** (not the visit) goes the same way with `app/Models/Patient.php`. It also needs a decision: what happens when a returning patient has an old value?
+A field of the **patient** (not the visit) goes the same way with `app/Models/Patient.php`. `serial_no` is the example: `git grep -n serial_no`. It also needs a decision: what happens when a returning patient has an old value?
 
 If the field must be counted in a report, also do recipe 5.
 

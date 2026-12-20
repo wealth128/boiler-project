@@ -24,12 +24,13 @@ use Illuminate\Support\Carbon;
  * @property string|null $middle_initial
  * @property Sex $sex
  * @property Carbon $birthdate
+ * @property string|null $serial_no AFP serial number, personnel and retirees only
  * @property int|null $import_batch_id
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property-read string $full_name
  */
-#[Fillable(['last_name', 'first_name', 'middle_initial', 'sex', 'birthdate', 'import_batch_id'])]
+#[Fillable(['last_name', 'first_name', 'middle_initial', 'sex', 'birthdate', 'serial_no', 'import_batch_id'])]
 class Patient extends Model
 {
     /** @use HasFactory<PatientFactory> */
@@ -68,6 +69,19 @@ class Patient extends Model
             ->where('first_name', trim($firstName))
             ->whereDate('birthdate', $birthdate)
             ->exists();
+    }
+
+    /**
+     * The patient (not in Trash) who already has this serial number, other
+     * than $exceptId. A serial number belongs to one person.
+     */
+    public static function ownerOfSerial(string $serialNo, ?int $exceptId = null): ?self
+    {
+        return static::query()
+            ->where('serial_no', $serialNo)
+            ->when($exceptId !== null, fn ($query) => $query->whereKeyNot($exceptId))
+            ->orderBy('id')
+            ->first();
     }
 
     public static function formatNumber(int $id): string

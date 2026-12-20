@@ -134,7 +134,7 @@ it('sends an Excel file with the right type and file name', function (string $qu
 
 it('falls back to the defaults for bad URL values, like the screen', function () {
     $response = $this->actingAs($this->admin)
-        ->get('/reports/export/excel?type=nonsense&month=2020-01&category=ICU&from=x&to=y')
+        ->get('/reports/export/excel?type=nonsense&month=2015-12&category=ICU&from=x&to=y')
         ->assertOk();
 
     expect($response->headers->get('Content-Disposition'))->toBe('attachment; filename="census-report_2026-09_all.xlsx"');

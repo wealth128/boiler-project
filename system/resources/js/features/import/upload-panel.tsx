@@ -79,7 +79,7 @@ export function UploadPanel({ limits, hasPreview }: UploadPanelProps) {
                 <Button
                     asChild
                     size="lg"
-                    className="mt-3"
+                    className="mt-3 max-sm:w-full"
                     aria-disabled={preparing || undefined}
                 >
                     {/* A plain link: the browser saves the file. */}
@@ -147,7 +147,7 @@ export function UploadPanel({ limits, hasPreview }: UploadPanelProps) {
                             type="button"
                             variant="secondary"
                             size="lg"
-                            className="border border-input"
+                            className="border border-input max-sm:w-full"
                             onClick={() => input.current?.click()}
                         >
                             <UploadIcon />

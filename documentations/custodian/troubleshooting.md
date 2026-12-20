@@ -719,7 +719,7 @@ The first command lists what is waiting. The last one must say "No pending migra
 4. Right after a very large load of visits (for example a bulk import of a whole year), the first report can take much longer, because MySQL has not yet gathered fresh statistics about the table. Run `ANALYZE TABLE visits, patients;` once in MySQL (or wait a few minutes). `restore.bat` and a confirmed import do this by themselves.
 5. Every page is slow too: entry 29.
 
-**A chart is missing.** On a category tab, a chart appears only with its table. A category with no patients shows "No visits encoded for ... in this period." instead of tables and charts. A period with nothing to chart says **No visits in this period**. The **This period vs previous** chart is left out for a period that starts in January 2026 or earlier, because nothing was encoded before.
+**A chart is missing.** On a category tab, a chart appears only with its table. A category with no patients shows "No visits encoded for ... in this period." instead of tables and charts. A period with nothing to chart says **No visits in this period**. The **This period vs previous** chart is left out when the period before it has no visits from before the system (January 2026), because the old records are not in the system.
 
 **The chart is blank in the PDF.** The PDF draws charts with its own drawing library. If one chart is missing in the PDF but shows on the screen, write down the report, the tab and the time, and send `storage\logs\laravel-<date>.log` to the developer.
 
@@ -768,7 +768,7 @@ The first command lists what is waiting. The last one must say "No pending migra
 
 **While the system is down:** the offices write the visits in the downtime template (a copy on every office PC and on paper). The Admin imports the file when the system is back. The steps are in the [Downtime procedure](downtime-procedure.md) and, for the Admin, in *When the system is down* in the [Operations guide](operations-guide.md). **Download the template now**, before you need it: **Patient Records > Import > Download template**. It cannot be downloaded while the system is down.
 
-If the template is missing on every PC and the system is down, use any spreadsheet with these columns in this exact order, one row for each visit, and save it as `.xlsx` or `.csv` (UTF-8, comma): Visit Date, Visit Time, Patient ID, Last Name, First Name, M.I., Sex, Birthdate, Age, Branch, Rank / Type, Rank Other (specify), Diagnosis, Diagnosis Other (specify), Category, Remarks, Written by. Write the names exactly as in the lists.
+If the template is missing on every PC and the system is down, use any spreadsheet with these columns in this exact order, one row for each visit, and save it as `.xlsx` or `.csv` (UTF-8, comma): Visit Date, Visit Time, Patient ID, Last Name, First Name, M.I., Sex, Birthdate, Age, Branch, Rank / Type, Rank Other (specify), Serial No., Diagnosis, Diagnosis Other (specify), Category, Remarks, Written by. Write the names exactly as in the lists.
 
 **What the import says, and what to do:**
 
@@ -780,7 +780,10 @@ If the template is missing on every PC and the system is down, use any spreadshe
 | "Visit Date “03/11/2026” is not a date" | The date is written in another way | Write dates as `2026-11-03`, or use a real Excel date cell. |
 | "Visit Time ... is not a time" | AM / PM or a typo | Write the time as 24-hour `14:05`. |
 | "September 2026 is closed. Reopen September 2026 first." | The month was closed in Reports | Reopen the month, import, close it again. |
-| "Visit Date is before January 2026" | Older visits are not imported | Do not import it. |
+| "Visit Date is before January 2016" | The system takes old records back to January 2016 | Check the year. Older visits cannot be imported. |
+| "Serial No. is only for AFP personnel and retirees" | The row has a serial number, but the type is Dependent, Civilian or another type without one | Clear the serial number, or correct the branch or type. |
+| "Serial No. ... is already on file for P-..." or "is also in row N for a different person" | One number for two people | Check the number. If it is the same person, write the name and birthdate as they are on file. |
+| Warning "Serial No. is different from P-... on file" | The patient has another number | The visit is imported, the number on file stays. Correct the patient in **Patient Records** if the file is right. |
 | "Branch “X” is not on the list" or "Rank / Type “X” is not on the Army list" | Misspelled, or a rank of another branch | Pick it from the dropdown. If it is not on the list, choose **Other (specify)** and write the name in the next column. |
 | "... is turned off" or "was removed from the list" | A list item was switched off or sent to Trash after the template was made | Pick another item, or restore it in **Dropdown Lists** or **Trash**. |
 | "Patient ID P-000012 does not match this row" | The ID belongs to another person, or the name or birthdate was mistyped | Correct the ID or the name and birthdate. Leave the ID blank for a new patient. |

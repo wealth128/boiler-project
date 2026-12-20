@@ -23,7 +23,7 @@ type SearchState =
     | { status: 'failed'; query: string; limited: boolean };
 
 /**
- * "Find returning patient": type a last name or Patient ID, then pick the
+ * "Find returning patient": type a last name, Patient ID or serial number, then pick the
  * person so the visit keeps their Patient ID. Patients in Trash are never
  * listed (the server leaves them out).
  *
@@ -139,7 +139,13 @@ export function PatientSearch({
                 }
             }}
         >
-            <Label htmlFor="encode-search">Find returning patient</Label>
+            <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+                <Label htmlFor="encode-search">Find returning patient</Label>
+                <p className="text-xs leading-none text-muted-foreground">
+                    Search first so a returning patient keeps the same Patient
+                    ID.
+                </p>
+            </div>
             <Input
                 ref={inputRef}
                 id="encode-search"
@@ -151,7 +157,7 @@ export function PatientSearch({
                 }}
                 onFocus={() => setOpen(true)}
                 onKeyDown={onInputKeyDown}
-                placeholder="Type last name or Patient ID, e.g. Santos or P-000012"
+                placeholder="Last name, Patient ID or serial number, e.g. Santos or P-000012"
                 autoComplete="off"
                 spellCheck={false}
                 autoFocus
@@ -196,6 +202,8 @@ export function PatientSearch({
                                         {patient.sex}
                                         {' · '}
                                         {formatDate(patient.birthdate)}
+                                        {patient.serial_no &&
+                                            ` · ${patient.serial_no}`}
                                     </span>
                                 </span>
                                 <span className="shrink-0 font-mono text-xs">
@@ -206,10 +214,6 @@ export function PatientSearch({
                     )}
                 </div>
             )}
-
-            <p className="text-xs text-muted-foreground">
-                Search first so a returning patient keeps the same Patient ID.
-            </p>
         </div>
     );
 }

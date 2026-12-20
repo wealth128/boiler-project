@@ -12,6 +12,7 @@ import type {
  */
 export const FIELD_ORDER: VisitFormField[] = [
     'patient_id',
+    'patient_kind',
     'last_name',
     'first_name',
     'middle_initial',
@@ -21,6 +22,7 @@ export const FIELD_ORDER: VisitFormField[] = [
     'branch_id',
     'rank_id',
     'rank_other',
+    'serial_no',
     'diagnosis_id',
     'diagnosis_other',
     'category',
@@ -30,6 +32,11 @@ export const FIELD_ORDER: VisitFormField[] = [
 /** M.I. as saved: uppercase, without periods or spaces. "j." becomes "J". */
 export function normalizeMiddleInitial(value: string): string {
     return value.replace(/[.\s]/g, '').toUpperCase();
+}
+
+/** Serial number as saved: uppercase, single spaces. " o-12345 " becomes "O-12345". */
+export function normalizeSerial(value: string): string {
+    return value.trim().replace(/\s+/g, ' ').toUpperCase();
 }
 
 /**
@@ -43,10 +50,16 @@ export function validateVisit(
         rank: RankOption | undefined;
         diagnosis: DiagnosisOption | undefined;
         rankIsType: boolean;
+        /** The Serial No. box shows (personnel and retirees). */
+        hasSerial: boolean;
     },
 ): Partial<Record<VisitFormField, string>> {
     const errors: Partial<Record<VisitFormField, string>> = {};
     const age = data.age.trim();
+
+    if (!data.patient_kind) {
+        errors.patient_kind = 'Choose Personnel or Civilian.';
+    }
 
     if (!data.last_name.trim()) {
         errors.last_name = 'Enter the last name.';
@@ -77,6 +90,19 @@ export function validateVisit(
         errors.age = 'Enter an age from 0 to 120.';
     }
 
+    if (
+        context.hasSerial &&
+        data.serial_no.trim() &&
+        !/^[\p{L}\d][\p{L}\d \-/.]*$/u.test(normalizeSerial(data.serial_no))
+    ) {
+        errors.serial_no = 'Use letters, numbers and dashes only, up to 20.';
+    }
+
+    if (!data.patient_kind) {
+        // "Choose Personnel or Civilian." comes first: branch and rank wait for it.
+        return { ...errors, ...diagnosisErrors(data, context.diagnosis) };
+    }
+
     if (!data.branch_id) {
         errors.branch_id = 'Choose the branch of service.';
     }
@@ -91,11 +117,20 @@ export function validateVisit(
             : 'Type the rank.';
     }
 
+    return { ...errors, ...diagnosisErrors(data, context.diagnosis) };
+}
+
+function diagnosisErrors(
+    data: VisitFormData,
+    diagnosis: DiagnosisOption | undefined,
+): Partial<Record<VisitFormField, string>> {
     if (!data.diagnosis_id) {
-        errors.diagnosis_id = 'Choose a diagnosis.';
-    } else if (context.diagnosis?.is_other && !data.diagnosis_other.trim()) {
-        errors.diagnosis_other = 'Type the diagnosis.';
+        return { diagnosis_id: 'Choose a diagnosis.' };
     }
 
-    return errors;
+    if (diagnosis?.is_other && !data.diagnosis_other.trim()) {
+        return { diagnosis_other: 'Type the diagnosis.' };
+    }
+
+    return {};
 }

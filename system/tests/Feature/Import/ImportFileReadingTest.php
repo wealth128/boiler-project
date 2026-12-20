@@ -59,7 +59,7 @@ it('reads a UTF-8 .csv file, with or without a byte order mark', function (bool 
 })->with([false, true]);
 
 it('matches the headers ignoring case, spaces and the star', function () {
-    $headers = ['visit date', 'VISIT TIME*', 'Patient  ID', 'last name *', 'First Name', 'm.i.', 'sex', 'BIRTHDATE', 'age', 'branch', 'rank / type', 'rank other (specify)', 'diagnosis', 'diagnosis other (specify)', 'category', 'remarks', 'Written By'];
+    $headers = ['visit date', 'VISIT TIME*', 'Patient  ID', 'last name *', 'First Name', 'm.i.', 'sex', 'BIRTHDATE', 'age', 'branch', 'rank / type', 'rank other (specify)', 'serial no.', 'diagnosis', 'diagnosis other (specify)', 'category', 'remarks', 'Written By'];
 
     expect(readImportFile(ImportFile::csv([ImportFile::row()], ['headers' => $headers])))->toHaveCount(1);
 });
