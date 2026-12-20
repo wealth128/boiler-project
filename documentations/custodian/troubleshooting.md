@@ -817,7 +817,7 @@ If the template is missing on every PC and the system is down, use any spreadshe
 
 **Check:** do **not** try to reinstall over the old data. First find out whether the backups are safe: is the backup PC on and does its backup folder open? Is the weekly USB drive in the other room?
 
-**Fix:** follow the [Recovery guide](recovery-guide.md), step by step. In short: prepare a new PC (see [Requirements](../handover/requirements.md)), copy the `system` folder, run `install.bat`, then run `restore.bat` with the newest backup (from the backup PC, or from the USB drive's `census-backups` folder), and check the record counts with the Admin.
+**Fix:** follow the [Recovery guide](recovery-guide.md), step by step. In short: prepare a new PC (see [Requirements](../handover/requirements.md)), copy the `system` folder, run `install.bat`, then run `restore.bat` with the newest backup **made before the server died** (from the backup PC, or from the USB drive's `census-backups` folder), and check the record counts with the Admin. **Do not pick number 1 in the list:** on a new PC that is the empty backup `install.bat` just made.
 
 **Everything encoded after the last backup is lost. It must be encoded again from paper.** While the system is down the offices use the [Downtime procedure](downtime-procedure.md).
 

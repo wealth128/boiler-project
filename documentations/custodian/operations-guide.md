@@ -84,7 +84,7 @@ During some files the window also stops earlier and says "Press any key when ...
 
 The steps are in *First install* below. What you see, in order:
 
-1. The window checks this PC. Every line is " OK   ..." or " FIX  ...". A FIX line has a "What to do:" line under it. Nothing is changed while there is a FIX. The window says "N item(s) need attention. Nothing was changed on this PC." Fix it, run the file again. (The window still writes `docs\requirements.md`. That is the document [Requirements](../handover/requirements.md).)
+1. The window checks this PC. Every line is " OK   ..." or " FIX  ...". A FIX line has a "What to do:" line under it. Nothing is changed while there is a FIX. The window says "N item(s) need attention. Nothing was changed on this PC." Fix it, run the file again. (The window names `documentations\handover\requirements.md`. That is the document [Requirements](../handover/requirements.md).)
 2. When everything is fine it says "This PC has everything the install needs."
 3. It asks you to start Laragon once, then to close it. Then it sets up the Windows services, the scheduler task, the firewall rules, and runs one real backup.
 4. At the end it prints the address for the office PCs.
@@ -422,10 +422,10 @@ If the update says "A backup is already running. Try again in a few minutes. Not
 
 **Anything encoded after the last backup is lost. It must be encoded again from paper.** For the full step-by-step with a replacement PC, see the [Recovery guide](recovery-guide.md). In short:
 
-1. Set up a replacement PC the same way as a first install (see *First install*). Give it the **same backup folder** as the old server.
+1. **First copy the last good backup (the `.sql` and the `.zip`) to a second place**, for example a USB drive: the install's own backup deletes files older than 30 days from the backup folder. Then set up a replacement PC the same way as a first install (see *First install*). Give it the **same backup folder** as the old server.
 2. Make sure the backup PC is on and the shared folder opens.
 3. Right-click `restore.bat`. Choose **Run as administrator**.
-4. It lists the backups, newest first, with numbers. Type the number of the newest one. Press Enter. (Enter on its own cancels.)
+4. It lists the backups, newest first, with numbers. Type the number of the newest backup **made before the old server died**. Press Enter. (Enter on its own cancels.) **On a replacement PC this is not number 1:** number 1 is the empty backup that `install.bat` just made. Choose by the date in the file name.
 5. It shows the backup's date and size and checks that the files are complete. Type `RESTORE` to confirm.
 6. It asks for the MySQL root password (hidden), takes a safety backup of what is there now, loads the backup and the pictures, and signs everyone out.
 7. At the end it shows "Restore finished. Everyone must log in again." with the number of patients, visits and users, and the date of the last encoded visit. Check them with the Admin. They must match what the Admin expects.
@@ -490,7 +490,7 @@ For a server that died, use the [Recovery guide](recovery-guide.md). To move on 
 2. Prepare the new PC as in [Requirements](../handover/requirements.md) (fixed IP address, never sleeps, Windows updated, Visual C++ and Laragon Full installed). Open Laragon once, click Start All, then Stop All, so it makes its settings files.
 3. Copy the `system` folder to the new PC. Do **not** copy the old `.env` file. The install makes a new one.
 4. Run `install.bat` (see *First install*). Write down the two temporary passwords.
-5. Run `restore.bat` with the newest backup (see *Restore after a broken server*).
+5. Run `restore.bat` with the last backup of the **old** server (see *Restore after a broken server*). It is not number 1 in the list: number 1 is the empty backup the install just made.
 6. Run `health.bat`. Everything must be OK.
 7. Give the new server the old server's fixed IP address, or tell every office PC the new address.
 8. After one week with no problems, wipe the old server's disk. It holds patient data.

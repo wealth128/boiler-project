@@ -12,12 +12,12 @@ if errorlevel 1 (
 )
 call "%~dp0_common.bat" :names
 
-rem ---- Before anything changes: is this PC ready? (docs\requirements.md) ----------
+rem ---- Before anything changes: is this PC ready? (documentations\handover\requirements.md) ----------
 echo.
 powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0check-requirements.ps1" -Php "%CENSUS_PHP%" -Port %CENSUS_WEB_PORT% -WebService %CENSUS_SVC_WEB% -SystemDir "%CENSUS_DIR%"
 if errorlevel 1 (
     echo.
-    echo Fix the items marked FIX above ^(docs\requirements.md explains each one^), then run install.bat again.
+    echo Fix the items marked FIX above ^(documentations\handover\requirements.md explains each one^), then run install.bat again.
     call "%~dp0_common.bat" :log "stopped: requirements check found items to fix"
     set "RC=1"
     goto :done

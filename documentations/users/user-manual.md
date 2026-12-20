@@ -719,11 +719,13 @@ Messages about logging in, passwords and encoding are the same as in Chapter 1. 
 | "Can't restore “Fever”: ... Rename or delete that one first." | An active list item has the same name. | Rename or delete the active one first. |
 | "Type V-000123 exactly to confirm." / "Type EMPTY TRASH exactly to confirm." | The typed text does not match. | Type it exactly as shown. |
 | "This patient still has visits, so the record can't be deleted permanently." / "This diagnosis is used by visits, so it can't be deleted permanently." / "This rank is used by visits, so it can't be deleted permanently." / "This account has visits or audit log entries, so it can't be deleted permanently." | Permanent delete is blocked. | Leave it in Trash. |
+| "Import undone: 118 visits moved to Trash. They can be restored from Trash one by one." | The import was taken back. | Nothing. |
 | "That item is no longer in Trash." | Someone else already restored or deleted it. | Refresh the page. |
 | "Settings saved." / "Logo removed." / "Signature removed." | Hospital settings changed. | Nothing. |
 | "The logo must be a PNG or JPG picture." / "The signature must be 1 MB or smaller." / "The logo must be at most 1000 × 1000 pixels." | The picture is not accepted. | Use a smaller PNG or JPG. |
 | Page "File too large" (Error 413) | A file is bigger than the server accepts. | Choose a smaller picture or file. |
 | "A backup is already running." | A backup is running. | Wait a few minutes. |
+| "A backup or a test restore is already running." | You clicked twice, or it runs by itself now. | Wait a few minutes. |
 | "A backup or a test restore is running. Try again in a few minutes." | Something else is using the backup. | Wait. |
 | "There is no successful backup to copy yet. Run a backup first." | Nothing to copy. | Click **Run backup now**. |
 | "The copy to the USB drive failed. Check the drive and try again." / "The USB drive is full. Free some space or use another drive." | The copy did not work. | Try another USB drive. Tell IT if it continues. |

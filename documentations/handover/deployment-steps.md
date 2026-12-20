@@ -64,7 +64,7 @@ Use this page on the **hospital server**. Do the same list first on a spare PC (
     **Check:** you see `install.bat`, `update.bat`, `restore.bat`, `health.bat`, `reset-admin-password.bat` and `uninstall-tasks.bat`.
 
 11. **Right-click `install.bat`. Choose Run as administrator. Click Yes.**
-    **Check:** a black window opens and says "Checking this PC against docs\requirements.md ...".
+    **Check:** a black window opens and says "Checking this PC against documentations\handover\requirements.md ...".
     **If it does not look like that:** if the window says "THIS FILE MUST BE RUN AS ADMINISTRATOR.", close it and do this step again with a right-click.
 
 12. **If the window asks "Full path to php.exe (or press Enter to stop):"** open `C:\laragon\bin\php`, open the newest `php-8.4` (or newer) folder, copy the full path of `php.exe`, paste it, press Enter.
@@ -172,7 +172,7 @@ Use this page on the **hospital server**. Do the same list first on a spare PC (
     | Server disk space | OK (Warning under 10 GB free, Problem under 2 GB) |
     | Automatic tasks (scheduler) | OK, "Ran at HH:MM." |
     | Safe settings | OK, "Production mode, debug off." |
-    | Speed settings | **OK**, "OPcache on, caches built, log level ..." |
+    | Speed settings | Warning, "The log level is debug." (the install copies the example file, which says `debug`). In `C:\census\system\.env` set `LOG_LEVEL=warning`, then run `php artisan optimize`. Run `health.bat` again: **OK**, "OPcache on, caches built, log level warning." |
     | Storage folders | OK, "Writable." |
     | Upload limits | OK, "At least 2 MB." |
     | PHP version | OK |

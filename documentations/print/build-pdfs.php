@@ -8,7 +8,8 @@
  * Output:              documentations/print/*.pdf
  *
  * Printable on A4: custodian card, keyboard shortcuts, user manual (one PDF per
- * chapter), recovery guide, acceptance form. Edit $jobs to add one.
+ * chapter), recovery guide, acceptance form, start here, downtime procedure,
+ * training plan, maintenance calendar. Edit $jobs to add one.
  * A screenshot that is not in documentations/screenshots/ yet is printed as its
  * caption ("[Screenshot: ...]"), never as a broken image.
  *
@@ -39,6 +40,10 @@ $jobs = [
     ['users/user-manual.md', 'user-manual', 'chapters'],
     ['custodian/recovery-guide.md', 'recovery-guide', null],
     ['handover/acceptance-form.md', 'acceptance-form', null],
+    ['custodian/start-here.md', 'start-here', null],
+    ['custodian/downtime-procedure.md', 'downtime-procedure', null],
+    ['handover/training-plan.md', 'training-plan', null],
+    ['handover/maintenance-calendar.md', 'maintenance-calendar', null],
 ];
 
 $css = <<<'CSS'
@@ -125,7 +130,7 @@ foreach ($jobs as [$source, $name, $split]) {
         $parts = preg_split('/^(?=## (?:Chapter \d+|Common to everyone))/m', $markdown);
         array_shift($parts);
         foreach ($parts as $part) {
-            preg_match('/^## Chapter (\d+) [–-] (.+)$/m', $part, $c);
+            preg_match('/^## Chapter (\d+) [–-] (.+)$/mu', $part, $c);
             $slug = isset($c[1])
                 ? 'chapter-'.$c[1].'-'.trim(preg_replace('/[^a-z0-9]+/', '-', strtolower(explode('(', $c[2])[0])), '-')
                 : 'common';
@@ -137,5 +142,7 @@ foreach ($jobs as [$source, $name, $split]) {
         continue;
     }
 
-    render_pdf($markdown, $title, $docs.'/print/'.$name.'.pdf', $docs, $converter, $css, $sourceDir);
+    // The custodian card must stay on one A4 page: tighter margins and lines.
+    $extra = $name === 'custodian-card' ? '@page { margin: 9mm 12mm 12mm 12mm; } body { font-size: 8.5pt; line-height: 1.22; } td, th { font-size: 8pt; padding: 2pt 4pt; } p { margin: 2pt 0 4pt 0; }' : '';
+    render_pdf($markdown, $title, $docs.'/print/'.$name.'.pdf', $docs, $converter, $css.$extra, $sourceDir);
 }

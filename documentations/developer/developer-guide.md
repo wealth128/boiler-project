@@ -1,87 +1,194 @@
-# Developer Guide
+# Developer guide
 
-_Version: DRAFT (Step 7g: only the Performance section) · Matches system: Step 7g · Phase 7.5 writes the rest: set-up on a new PC, the folder map, the path of one request, one feature end to end, releasing a new version._
-
-## Performance
-
-Measured on 2026-10-26 on the developer's laptop (Intel Core 7 150U, 2 fast and 8 power-saving cores, MySQL 8.0.45, PHP 8.5) with a busy year in `patient_census_test`: 15,000 patients, 22,191 visits (about 60 ER visits a day for a year), 100,000 audit entries within the year and 300 backup runs (`PerformanceSeeder`). Server time is from the first line of PHP to the end of the response; each value is the median of 5 requests (exports: the better of 2).
-
-### Targets (production mode) and results
-
-| What | Target | Before 7g | After 7g |
-|---|---|---|---|
-| Every ordinary screen (server time) | under 300 ms | up to 1,507 ms (Audit log, Record filter) | 31–127 ms |
-| Patient search (as you type) | under 150 ms | 35–58 ms | 33–71 ms |
-| Reports > Generate, monthly, counted | under 1 s | 221 ms | 199 ms (55 ms when remembered) |
-| Excel, monthly / annual | under 2 s / 4 s | 0.27 / 0.35 s | 0.31 / 0.34 s |
-| PDF, every tab (23–27 pages) | – | 1.2–1.6 s | 1.4–1.5 s |
-
-Screens that changed most (production mode, ms): Audit log Record filter 1,507 → 41; Audit log last page 595 → 125; Records > Patients last page 372 → 44; Records > Visits name search 306 → 57; Records > Visits page 1 126 → 33; Trash 210 → 38; System health 277 → 70; Encode after Save & New 30 → 12 queries. The full table per screen, in three modes, is in the 7g step summary (planning/project-history.md).
-
-### What keeps it fast (keep these when you change code)
-
-- **Props on every page are cached for 60 seconds.** `AdminAlerts` holds the Admin warning bars (backups, test restore, USB copy, audit clean-up, scheduler) in one cache entry; `HospitalSettings::shared()` holds the name, subtitle and logo version. Any change forgets them at once: models with the `ClearsAdminAlerts` trait (backup runs, marks, test restores, audit clean-up runs), `SchedulerHeartbeat::beat()` when the scheduler comes back, and `Setting` saves. A problem that comes only with time (no backup for 26 hours, scheduler silent for 5 minutes) shows within 60 seconds. **A new record type that changes a bar must use `ClearsAdminAlerts`.**
-- **Long lists page ids-first:** `TablePaging::paginate($query, $request)` reads only the ids of the page from an index, then the 10–50 rows with their relations. Same rows and page numbers as `paginate()`, but page 2,000 does not read 20,000 rows first. Use it for any list that can grow past a few thousand rows.
-- **No query per row.** Load what a row needs for the whole page (`with`, `withExists`; Trash loads "still used?" with `withExists`, see `TrashPolicy::HAS_VISITS`). A policy that asks "is this month closed?" for every row runs inside `MonthClosure::remembering(...)`, which reads the closed months once (for building a page only, never around a close or reopen). `tests/Feature/Performance/QueryCountTest.php` fails when a list starts running a query per row.
-- **Indexes for the lists** (migration `2026_10_26_000002_add_performance_indexes`): `visits (deleted_at, visited_at)`, `patients (deleted_at, last_name, first_name)`, `audit_logs (action, created_at)`. Every list either hides Trash or shows only Trash, so each index starts with `deleted_at` and then the sort column. The report queries keep `visits (category, visited_at, deleted_at)`.
-- **Search:** the patient search adds "last name starts with the typed text up to the first space or comma", which every match fulfils, so the name index is used; the client waits 250 ms after the last key and cancels the previous request. Records > Visits finds the matching patients first and then their visits (one query over the whole year's visits otherwise). The Audit log Record filter looks the record's id up first and lists the "deleted permanently" actions instead of `LIKE '%.purged'`. `tests/Feature/Performance/SameResultsTest.php` keeps the old queries and checks the new ones give the same rows.
-- **Reports:** a built report is remembered for an hour per period and data version (Step 7d-4), so Export right after Generate does not count again (tested). The PDF's small logo is made once per logo file (`picture-small:` cache key with the file's time and size).
-- **Excel:** fixed column widths, styles applied per look over ranges, no formulas, no pre-calculation. Merged title cells use "hide" mode (`MERGE_CELL_CONTENT_HIDE`): the other cells are always empty, so nothing needs blanking.
-- **System health:** starting `mysql --version` costs about 0.2 s, so the page remembers that one answer for 10 minutes per program path; `census:health` always runs it.
-- **Static files:** `public/.htaccess` lets browsers keep `public/build/assets` for a year (the names change with every build) and compresses scripts, styles and SVG. Pages and JSON are not compressed (they carry the sign-in token; unsafe over HTTPS). The logo route sends `private, max-age=86400` with a `?v=` that changes with every new logo.
-
-### Excel and PDF, phase by phase
-
-Production mode, busy year, 600 × 600 logo; median of 3 runs, ms (`scripts/perf/export-breakdown.php`).
-
-| Phase | Monthly | Quarterly | Annual |
-|---|---|---|---|
-| Report counted (cache empty) / remembered | 96 / 8 | 548 / 9 | 1,004 / 8 |
-| Excel: rows of the sheets | 1 | 2 | 1 |
-| Excel: cells | 12 | 12 | 13 |
-| Excel: styling | 201 | 219 | 224 |
-| Excel: native charts (12) | 0.5 | 0.5 | 0.5 |
-| Excel: hidden "Chart data" sheet | 2 | 2 | 2 |
-| Excel: logo | 2 | 2 | 2 |
-| Excel: writing the file (charts add about 4 ms) | 30 | 27 | 32 |
-| Excel: reading the file back for the download | 34 | 33 | 25 |
-| **Excel total (after the report)** | **287** | **323** | **308** |
-| PDF: logo (remembered small copy) | 0.5 | 0.5 | 0.5 |
-| PDF: HTML | 8 | 7 | 7 |
-| PDF: load | 42 | 91 | 56 |
-| PDF: layout (dompdf) | 1,041 | 1,291 | 1,358 |
-| PDF: writing (fonts embedded whole, 1.3 MB) | 284 | 305 | 312 |
-
-On the developer's own dev database (15 visits), the Excel file takes 0.14–0.20 s and the PDF 0.5–0.7 s in either mode. Styling is the biggest part of Excel; the PDF is dompdf laying out the pages. Font subsetting would make the PDF 76 KB instead of 1.3 MB but writing about 90 ms slower; it stays off (decided in 7d-3).
-
-### What is slow only on a developer PC
-
-| Cause | Effect |
+| | |
 |---|---|
-| **Windows power throttling.** On the Balanced power plan Windows moves background processes without a window, such as `php artisan serve` from `composer run dev`, to the power-saving cores after about a minute. | 3–4 times slower PHP (the empty `/up` route: 13 ms fresh, 45–90 ms throttled). This was most of the "Excel is slow" feeling: 1.1–1.3 s per Excel in dev mode before 7g. |
-| No config, route, view and event caches; `APP_DEBUG=true` | About 100–150 ms more per request (the framework reads every config file and route each time). |
-| Vite dev server | The first full page load fetches hundreds of small modules instead of a few built files. |
-| `php artisan serve` handles one request at a time | A slow request (a PDF) makes the next click wait. |
-| Xdebug | Not installed on this PC. If you install it, expect everything 2–3 times slower while it is on. |
+| **Version** | Document 1.0 · for system v1.0.0 |
+| **Date** | 2026-12-20 |
+| **For** | A developer who takes over the system: set up a PC, find your way in the code, release a new version |
 
-The server runs Apache as a service, with the caches built, debug off and OPcache on (`documentations/custodian/operations-guide.md`, section 11). Set its power plan to High performance.
+New to these tools? Start with [learning-path.md](learning-path.md). Every path below is inside `system/` unless it starts with `planning/` or `documentations/`.
 
-### Bundle sizes
+## 1. The one rule you must never break
 
-Built with `npm run build`, before and after 7g (no change: every page was already its own chunk loaded on demand). Every page loads `app` (118 KB, 34 KB gzipped), the shared library chunk `utils` (React, React DOM, Inertia and helpers: 373 KB, 116 KB gzipped) and its own page chunk (1–57 KB; Users is the largest). CSS 90 KB (16 KB gzipped).
+**Tests run only on the database `patient_census_test`.** Every test run empties its database completely. `phpunit.xml` sets the test database, so:
 
-### How to measure again
+- Run tests only with `php artisan test`, and only one run at a time.
+- Never change `DB_DATABASE` in `phpunit.xml`.
+- **Run `php artisan config:clear` first if you ever ran `php artisan optimize` or `config:cache` on this PC.** With a saved config, Laravel ignores the settings in `phpunit.xml` and uses the database in `.env`.
+- If the test database cannot be reached, stop and fix that. Do not point the tests at another database.
+- Never run `install.bat`, `census:install`, `restore.bat` or `census:restore` on a development PC. Use a spare PC ([../handover/spare-pc-test.md](../handover/spare-pc-test.md)).
 
-Only on `patient_census_test`. Never on `patient_census`, except `export-breakdown.php --readonly`, which opens a read-only MySQL session.
+## 2. Set up a new development PC
 
-1. Production copy (optional): copy `system` to a scratch folder without `node_modules` and `tests`, put a `.env` with `APP_ENV=production`, `APP_DEBUG=false`, `LOG_LEVEL=warning`, `DB_DATABASE=patient_census_test`, then `composer install --no-dev --optimize-autoloader`, `php artisan optimize`, and make sure `public/hot` is not there. Your own `.env` stays as it is.
-2. Run, from `system` (Git Bash):
+Install the tools of [requirements.md, Part 2](../handover/requirements.md) first.
+
+1. Get the code (the repository is private, GitHub asks you to sign in):
+
    ```
-   PERF_OUT=/c/temp/perf PERF_PASSWORD=<8+ characters> sh scripts/perf/run-measure.sh "$(pwd)" 8123 dev-run 5
-   PERF_OUT=/c/temp/perf PERF_PASSWORD=<same> sh scripts/perf/run-measure.sh /c/temp/prodcopy 8124 prod-run 5
+   git clone <the repository>
+   cd boiler-project\system
    ```
-   The first run migrates `patient_census_test` fresh, seeds it with `PerformanceSeeder` (accounts `perf.admin`, `perf.encoder1`–`4`, `perf.viewer`, `perf.sysadmin` with your password) and keeps a dump in `PERF_OUT`; every run reloads that dump. It prints one line per screen and writes `<label>.json` and a per-request log with every query slower than 50 ms. Add `throttled` at the end to measure the way `composer run dev` really runs.
-3. Excel and PDF phases: `powershell -File scripts\perf\run-unthrottled.ps1 scripts\perf\export-breakdown.php <system dir> monthly 2026-09 --dbcache --logo=<a png>`.
-4. Running `php artisan test` afterwards empties `patient_census_test` again (RefreshDatabase).
 
-The tools in `scripts/perf/` are for developers only; nothing on the server uses them.
+2. Make the two databases and the account, in `mysql -u root -p`:
+
+   ```
+   CREATE DATABASE patient_census CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+   CREATE DATABASE patient_census_test CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+   CREATE USER 'census_app'@'localhost' IDENTIFIED BY '<your own password>';
+   GRANT ALL PRIVILEGES ON patient_census.* TO 'census_app'@'localhost';
+   GRANT ALL PRIVILEGES ON patient_census_test.* TO 'census_app'@'localhost';
+   ```
+
+   If `php artisan test` later says "Access denied for user 'census_app'@'127.0.0.1'", MySQL sees the account under another address. Make the account and give the same two rights to `'census_app'@'127.0.0.1'` too.
+
+   These wide rights are for a development PC only. On the server `census:install` gives far fewer.
+
+3. Make your settings file: `copy .env.example .env`. Fill in `DB_PASSWORD`, `SEED_ADMIN_PASSWORD`, `SEED_SYSADMIN_PASSWORD`, `SEED_ENCODER_PASSWORD` and `SEED_VIEWER_PASSWORD`. If MySQL does not use port 3306, change `DB_PORT`. `.env` is never committed.
+4. Install the packages and fill the database:
+
+   ```
+   composer install
+   npm install
+   php artisan key:generate
+   php artisan migrate --seed
+   ```
+
+   The seeder makes the accounts `admin`, `sysadmin`, `encoder` and `viewer`. The last two only exist when `APP_ENV=local`.
+
+5. Check it. Build first: the build also writes the route files that the type check needs.
+
+   ```
+   npm run build
+   npm run types:check
+   php artisan test
+   ```
+
+6. Start it with `composer run dev` and open `http://127.0.0.1:8000`. Log in as `admin`. Stop it with Ctrl + C.
+
+> **HTTPS – added in step 7h:** how to try HTTPS on a development PC.
+
+**If the page stays white in development:** open the browser's console (F12) and the file `public/hot`. The address in it must be `http://127.0.0.1:5173`. The security rules of the page allow that address, not the `[::1]` form, so `vite.config.ts` sets `host` to `127.0.0.1`. If the Vite server is not running, delete `public/hot`: a left-over file makes the page look for it.
+
+## 3. Daily commands
+
+| Command | What it does |
+|---|---|
+| `composer run dev` | Starts the system for development |
+| `php artisan test` | All tests |
+| `php artisan test --filter=EncodeVisit` | Only tests with that name |
+| `php artisan test tests/Feature/Security` | The security tests. Run them after any change to routes, roles, forms or settings. |
+| `npm run types:check` | Checks the TypeScript |
+| `npm run check` | Checks the format and the lint rules of the screens. `npm run check:fix` repairs what it can. |
+| `composer lint` | Repairs the style of the PHP code |
+| `composer types:check` | Checks the PHP types (PHPStan) |
+| `npm run build` | Builds the screens for real use |
+| `php artisan route:list --except-vendor` | Every address of the system |
+
+## 4. Folder map
+
+The rule: **code used by two or more features goes in a global folder. Code used by one feature stays in that feature's folder.** `STRUCTURE.md` has the full table.
+
+| Folder | What is in it |
+|---|---|
+| `routes/web.php` | Every address, with the roles that may open it |
+| `routes/console.php` | The scheduled tasks (backup, clean-up, test restore) |
+| `bootstrap/app.php` | The middleware and how errors are shown |
+| `config/census.php` | The project's own settings and the version number |
+| `app/Http/Controllers/<Feature>/` | The controllers of one feature |
+| `app/Http/Requests/<Feature>/` | The checks of each form |
+| `app/Services/` | The real work: reports, months, backups, Trash, import |
+| `app/Policies/` | Rules about one record, such as "only your own visit of today" |
+| `app/Models/` | One class per table |
+| `app/Observers/AuditObserver.php` | Writes the Audit Log when a record changes |
+| `app/Console/Commands/` | The `census:` commands and `backup:run` |
+| `app/Exports/` | The Excel files |
+| `database/migrations/` | The tables, in the order they were made |
+| `resources/js/pages/<feature>/` | One file per screen |
+| `resources/js/features/<feature>/` | Parts used by that feature only |
+| `resources/js/components/shared/` | Parts used by several screens |
+| `resources/js/routes/`, `resources/js/actions/` | **Made by the build** (Wayfinder). Never edit, never commit. |
+| `scripts/windows/` | The `.bat` files for the server |
+| `scripts/perf/` | Tools to measure speed, for developers only |
+| `tests/Feature/<Feature>/` | The tests |
+
+## 5. The path of one request
+
+What happens when someone clicks something:
+
+1. **Route** (`routes/web.php`). It finds the controller. `auth` sends signed-out people to the login page. `role:admin` gives everyone else the 403 page.
+2. **Middleware** (`bootstrap/app.php`):
+   - `SecurityHeaders` adds the safety headers.
+   - `HandleInertiaRequests` adds what every page gets: the user, the hospital name and the warning bars.
+   - `EndSessionWhenAccessRemoved` signs out a locked, deactivated or deleted user.
+   - `EndSessionAtDailyCutoff` signs everyone out after 8:00 PM.
+   - `RequirePasswordChange` sends a user with a temporary password to the page to choose a new one.
+3. **Form Request** (for a form). `authorize()` asks the Gate again. `rules()` checks every field.
+4. **Controller**. It asks a Policy about this one record, calls a Service or a Model, and stays short.
+5. **Model and observer**. Saving a record makes `AuditObserver` write the Audit Log.
+6. **Answer**. `Inertia::render('encode/index', [...])` sends the data to the React page `resources/js/pages/encode/index.tsx`. After a save, the controller redirects and sends a short message.
+
+The browser is never trusted. Every rule on the screen is checked again in steps 1, 3 and 4.
+
+## 6. One feature from end to end: Encode
+
+Open these files next to each other. This is the best way to learn the code.
+
+| # | File | Look for |
+|---|---|---|
+| 1 | `routes/web.php` | `encode.index`, `patients.search`, `visits.store`, `visits.update` |
+| 2 | `app/Http/Controllers/Encode/EncodeController.php` | What the page receives: the lists, today's entries, the visit being edited |
+| 3 | `resources/js/pages/encode/index.tsx` | The page: the form and "My entries today" |
+| 4 | `resources/js/features/encode/visit-form.tsx` | The form: what each field does and the keyboard shortcuts |
+| 5 | `resources/js/features/encode/validate.ts` | The quick checks in the browser, only for convenience |
+| 6 | `app/Http/Controllers/Encode/PatientSearchController.php` | The search while you type (at most 60 a minute) |
+| 7 | `app/Http/Requests/Encode/StoreVisitRequest.php`, `app/Http/Requests/Encode/VisitRequest.php` | Who may save, and the rules |
+| 8 | `app/Services/VisitFields.php` | The field rules, shared with the downtime import |
+| 9 | `app/Http/Controllers/Encode/VisitController.php` | `store()`: a lock so a new patient is not saved twice, then one transaction for the patient and the visit |
+| 10 | `app/Policies/VisitPolicy.php` | `update()`: encoders only their own visit of today; nobody in a closed month |
+| 11 | `app/Models/Visit.php`, `app/Models/Patient.php` | The Visit No. and the Patient ID are made when a record is created |
+| 12 | `app/Observers/AuditObserver.php` | The entry `visit.created` |
+| 13 | `tests/Feature/Encode/EncodeVisitTest.php` | The rules above, proven |
+
+The files of the other features are in [feature-notes.md](feature-notes.md).
+
+## 7. How work is done here
+
+1. One step, one branch from `main`. The decisions are in `planning/`, the rules in `CLAUDE.md`.
+2. Build it with its tests. A new route needs an entry in the route matrix or the tests fail ([how-to.md](how-to.md)).
+3. Run the checks: `npm run build`, `npm run types:check`, `php artisan test`.
+4. **Update the documents that describe what you changed**, in the same step, with the exact words of the screen.
+5. Update `planning/project-history.md`, commit, merge to `main`, push.
+
+Ask the project owner before you add a package or collect a new piece of patient data.
+
+## 8. Release a new version
+
+1. Merge everything to `main`. All tests pass.
+2. Change `'version'` in `config/census.php`, and the version at the top of the documents you changed. Commit.
+3. If the report changed, check `ReportBuilder::VERSION` ([database-guide.md](database-guide.md), section 5).
+4. Tag it, for example `git tag v1.1.0`, then `git push origin v1.1.0`.
+5. Build the ready-to-install folder in a **clean copy**: [requirements.md, Part 2](../handover/requirements.md), *Build the ready-to-install folder*.
+6. Try the update on the spare PC first: have the old version there, then update it to the new one.
+7. Take the folder to the hospital on a USB drive and follow the update section of the [Operations guide](../custodian/operations-guide.md) (`update.bat`). It makes a backup first.
+8. Open **System health** there and check that the new version number shows.
+
+Never change code directly on the server. The next update overwrites it.
+
+## 9. Performance
+
+How fast the system is, what keeps it fast, and how to measure it again is in [performance.md](performance.md). In short, keep these when you change code:
+
+- A list that can grow uses `TablePaging::paginate()`.
+- No database query for each row. `tests/Feature/Performance/QueryCountTest.php` fails when that happens.
+- A new kind of record that changes a warning bar uses the `ClearsAdminAlerts` trait.
+- A new kind of record that changes a report uses the `BumpsReportVersion` trait.
+
+## 10. Where to read more
+
+| Question | Document |
+|---|---|
+| What does each feature do, and where is it? | [feature-notes.md](feature-notes.md) |
+| What is in the database, and how are patients counted? | [database-guide.md](database-guide.md) |
+| What must stay safe? | [security-notes.md](security-notes.md) |
+| How do I add something? | [how-to.md](how-to.md) |
+| Why was it built this way? | `planning/project-history.md`, section 4 |
