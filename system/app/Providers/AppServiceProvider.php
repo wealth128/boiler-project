@@ -26,6 +26,7 @@ use App\Policies\TrashPolicy;
 use App\Policies\UserPolicy;
 use App\Policies\VisitPolicy;
 use App\Services\AuditLogger;
+use App\Services\PageAddress;
 use App\Services\TablePaging;
 use Carbon\CarbonImmutable;
 use Illuminate\Auth\Events\Login;
@@ -41,6 +42,7 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
+use Inertia\Inertia;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -62,12 +64,23 @@ class AppServiceProvider extends ServiceProvider
         $this->configureAuditEvents();
         $this->configureRateLimits();
         $this->configurePaging();
+        $this->configurePageAddress();
     }
 
     /** Every paginate() call reads ?page= through TablePaging::page (1 to 100000). */
     protected function configurePaging(): void
     {
         Paginator::currentPageResolver(fn (string $pageName = 'page'): int => TablePaging::page(request(), $pageName));
+    }
+
+    /**
+     * The address each page shows: search text typed in a list (a patient's
+     * name) only encrypted, so it is never readable in the browser's history
+     * on a shared PC (PageAddress, Step 7h-2).
+     */
+    protected function configurePageAddress(): void
+    {
+        Inertia::resolveUrlUsing(fn (Request $request): string => PageAddress::of($request));
     }
 
     /**

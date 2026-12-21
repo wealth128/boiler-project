@@ -25,6 +25,12 @@ use Symfony\Component\HttpFoundation\Response;
  *   ignores it over plain HTTP, and the hospital network may stay on HTTP). It
  *   is ready if the hospital chooses HTTPS: one year, this host only.
  *
+ * - Cache-Control "no-store, private" (Step 7h-2): the browser keeps no copy of
+ *   a page or data answer, on disk or in its back/forward cache, so the next
+ *   person at a shared office PC can't bring one back after Log out. A
+ *   response that chose to be cached for a while (max-age or public: the
+ *   hospital logo) keeps its own value.
+ *
  * A response that already set its own Content-Security-Policy (the logo and
  * signature pictures send a stricter one) keeps it.
  *
@@ -52,6 +58,10 @@ class SecurityHeaders
 
         if (! $headers->has('Content-Security-Policy')) {
             $headers->set('Content-Security-Policy', self::policy($nonce, self::devServer()));
+        }
+
+        if (! $headers->hasCacheControlDirective('max-age') && ! $headers->hasCacheControlDirective('public')) {
+            $headers->set('Cache-Control', 'no-store, private');
         }
 
         return $response;

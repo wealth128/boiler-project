@@ -216,6 +216,8 @@ Use a clean Windows 10 or 11 64-bit PC or VM (a snapshot you can go back to is b
 | 10.7 | Run `trust-certificate.bat` a second time. | The same OK lines. Still one shortcut. Nothing breaks. | |
 | 10.8 | Switch the server off (or pull the office PC's cable), run `trust-certificate.bat` again. | "NOTE  The system did not answer just now..." and the shortcut is still made. Put it back. | |
 | 10.9 | Log in as each role, encode a visit, run a report, export PDF and Excel, open Print. | Each role sees only its own menu. The report, PDF, Excel and Print work over `https://`. | |
+| 10.10 | Log in as the Admin. Open **Patient Records**, then a patient, then **Reports**. Click **Log out**. Press the browser's **Back** button five times. Do it in Chrome, Edge and Firefox (Step 7h-2). | Every time the Log in page with `/login` in the address bar, never an earlier page, a patient's name or a report. | |
+| 10.11 | Log in as the Admin. In **Patient Records**, type a patient's last name in **Search**. Look at the address bar. Press **Refresh** (F5). Click **Log out**, press **Ctrl + H** (the browser's history list) and search it for that name (Step 7h-2). | The address shows `s=` and a long code, never the name. After Refresh the search box still has the name and the same rows. The history list has no entry with the name. | |
 
 ## 11. Firewall: ports 3306, 80 and 443, and the certificate dates
 

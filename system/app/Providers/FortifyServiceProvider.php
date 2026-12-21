@@ -12,6 +12,7 @@ use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Laravel\Fortify\Contracts\LoginResponse;
+use Laravel\Fortify\Contracts\LogoutResponse;
 use Laravel\Fortify\Fortify;
 
 /**
@@ -45,6 +46,23 @@ class FortifyServiceProvider extends ServiceProvider
                 return redirect()->route($user->must_change_password ? 'password.choose' : $user->role->landingRoute());
             }
         });
+
+        // After Log out: Fortify's own answer, plus "drop the history key"
+        // for the next page the browser gets (the Log in page). Earlier pages
+        // in the tab's history can then no longer be shown with Back
+        // (HandleInertiaRequests::handle()). Runs after Fortify has ended the
+        // session, so the flag is kept in the new, signed-out session.
+        $this->app->instance(LogoutResponse::class, new class implements LogoutResponse
+        {
+            public function toResponse($request)
+            {
+                Inertia::clearHistory();
+
+                return $request->wantsJson()
+                    ? new JsonResponse('', 204)
+                    : redirect(Fortify::redirects('logout', '/'));
+            }
+        });
     }
 
     /**
@@ -64,9 +82,17 @@ class FortifyServiceProvider extends ServiceProvider
      */
     private function configureViews(): void
     {
-        Fortify::loginView(fn (Request $request) => Inertia::render('auth/login', [
-            'status' => $request->session()->get('status'),
-        ]));
+        Fortify::loginView(function (Request $request) {
+            // The Log in page always drops the history key, whatever ended the
+            // session: Log out, the 8:00 PM sign-out, removed access, and also a
+            // session ended by a password reset (UserSessions) or emptied by a
+            // restore. Back then can't show the previous user's pages.
+            Inertia::clearHistory();
+
+            return Inertia::render('auth/login', [
+                'status' => $request->session()->get('status'),
+            ]);
+        });
 
         Fortify::confirmPasswordView(fn () => Inertia::render('auth/confirm-password'));
     }

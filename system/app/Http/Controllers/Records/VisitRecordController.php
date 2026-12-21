@@ -10,6 +10,7 @@ use App\Models\Branch;
 use App\Models\MonthClosure;
 use App\Models\User;
 use App\Models\Visit;
+use App\Services\PageAddress;
 use App\Services\TablePaging;
 use App\Services\TrashService;
 use Carbon\CarbonImmutable;
@@ -66,6 +67,8 @@ class VisitRecordController extends Controller
 
         return Inertia::render('records/visits', [
             'filters' => $filters,
+            // The search text encrypted, for the paging links (PageAddress, Step 7h-2).
+            'searchToken' => PageAddress::encrypt($filters['q']),
             'categories' => Category::values(),
             'branches' => Branch::query()->ordered()->get(['id', 'name'])
                 ->map(fn (Branch $branch): array => ['id' => $branch->id, 'name' => $branch->name])

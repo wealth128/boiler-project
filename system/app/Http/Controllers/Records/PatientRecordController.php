@@ -7,6 +7,7 @@ use App\Enums\Permission;
 use App\Http\Controllers\Controller;
 use App\Models\Patient;
 use App\Models\User;
+use App\Services\PageAddress;
 use App\Services\TablePaging;
 use App\Services\TrashService;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -50,6 +51,8 @@ class PatientRecordController extends Controller
 
         return Inertia::render('records/patients', [
             'filters' => ['q' => $q],
+            // The search text encrypted, for the paging links (PageAddress, Step 7h-2).
+            'searchToken' => PageAddress::encrypt($q),
             'patients' => [
                 'data' => collect($page->items())
                     ->map(fn (Patient $patient): array => [
