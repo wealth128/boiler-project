@@ -8,6 +8,7 @@ use App\Enums\Role;
 use App\Models\User;
 use App\Observers\AuditObserver;
 use App\Services\AuditLogger;
+use App\Services\HttpsCertificates;
 use App\Services\Setup\AppMaintenance;
 use App\Services\Setup\EnvFile;
 use App\Services\Setup\Installation;
@@ -42,6 +43,12 @@ use Throwable;
  * The MySQL root password is typed hidden, kept in memory only, and never
  * written to .env, the install log, any other log or the audit log. The
  * dev seeder is never run.
+ *
+ * "--https=<server name>" (install.bat passes the computer name, Step 7h)
+ * writes APP_URL=https://<server name> and SESSION_SECURE_COOKIE=true, with
+ * or without --repair. install.bat then makes the certificates and points
+ * Apache at them. Every install writes LOG_LEVEL=warning (debug is for
+ * development PCs only); --repair changes a "debug" left by an older install.
  */
 class InstallCommand extends Command
 {
@@ -55,7 +62,9 @@ class InstallCommand extends Command
 
     protected $signature = 'census:install
                             {--repair : Re-check the server and fix missing .env keys on an installed system}
-                            {--force : Install over a system that is already there (asks you to type INSTALL OVER)}';
+                            {--force : Install over a system that is already there (asks you to type INSTALL OVER)}
+                            {--https= : Turn on HTTPS for this server name (install.bat passes the computer name)}
+                            {--plain-http : With --repair: turn HTTPS off again in .env (install.bat, when Apache could not serve HTTPS)}';
 
     /** True once INSTALL OVER was typed in this run. */
     private bool $overConfirmed = false;
@@ -77,6 +86,22 @@ class InstallCommand extends Command
         AuditLogger $audit,
     ): int {
         $repair = (bool) $this->option('repair');
+
+        $httpsHost = $this->httpsHost();
+
+        if ($httpsHost === false) {
+            $this->error('The --https name may only use letters, numbers, dots and dashes (the computer name, e.g. --https=census-server).');
+
+            return self::FAILURE;
+        }
+
+        $plainHttp = (bool) $this->option('plain-http');
+
+        if ($plainHttp && ($httpsHost !== null || ! $repair)) {
+            $this->error('--plain-http is used only with --repair, and never with --https.');
+
+            return self::FAILURE;
+        }
 
         // A live system is there when the users exist OR .env already has an
         // application key. The key alone is enough: with the database down the
@@ -103,8 +128,8 @@ class InstallCommand extends Command
             }
 
             $result = $repair
-                ? $this->repair($maintenance)
-                : $this->install($mysql, $maintenance, $audit);
+                ? $this->repair($maintenance, $httpsHost, $plainHttp)
+                : $this->install($mysql, $maintenance, $audit, $httpsHost);
         } catch (Throwable $e) {
             $message = $this->scrub($e->getMessage());
 
@@ -250,7 +275,7 @@ class InstallCommand extends Command
 
     // --- Install ---------------------------------------------------------
 
-    private function install(MysqlAdmin $mysql, AppMaintenance $maintenance, AuditLogger $audit): int
+    private function install(MysqlAdmin $mysql, AppMaintenance $maintenance, AuditLogger $audit, ?string $httpsHost): int
     {
         $envPath = (string) config('census.paths.env');
         $this->newLine();
@@ -307,6 +332,7 @@ class InstallCommand extends Command
             'APP_DEBUG' => 'false',
             'APP_KEY' => 'base64:'.base64_encode(random_bytes(32)),
             'LOG_STACK' => 'daily',
+            'LOG_LEVEL' => self::LOG_LEVEL,
             'DB_CONNECTION' => 'mysql',
             'DB_HOST' => (string) ($db['host'] ?? '127.0.0.1'),
             'DB_PORT' => (string) ($db['port'] ?? 3306),
@@ -321,9 +347,13 @@ class InstallCommand extends Command
             $env->set($key, $value);
         }
 
+        if ($httpsHost !== null) {
+            $this->setHttps($env, $httpsHost);
+        }
+
         $env->save();
         $this->info('The .env file is written (production settings, new application key).');
-        $this->note('.env written: production, debug off, new APP_KEY, LOG_STACK=daily, MYSQLDUMP_PATH, MYSQL_PATH and BACKUP_PATH set.');
+        $this->note('.env written: production, debug off, new APP_KEY, LOG_STACK=daily, LOG_LEVEL='.self::LOG_LEVEL.', MYSQLDUMP_PATH, MYSQL_PATH and BACKUP_PATH set'.($httpsHost === null ? '' : ', HTTPS on for '.$httpsHost).'.');
 
         // 4. Tables, lists and the first two accounts, with the root login.
         $ran = $mysql->migrate();
@@ -373,7 +403,7 @@ class InstallCommand extends Command
 
     // --- Repair ----------------------------------------------------------
 
-    private function repair(AppMaintenance $maintenance): int
+    private function repair(AppMaintenance $maintenance, ?string $httpsHost, bool $plainHttp = false): int
     {
         $env = new EnvFile((string) config('census.paths.env'));
 
@@ -390,6 +420,29 @@ class InstallCommand extends Command
                 $env->set($key, $value);
                 $fixed[] = $key;
             }
+        }
+
+        // Older installs kept the example file's "debug": every click wrote many log lines.
+        if (! $env->filled('LOG_LEVEL') || strtolower((string) $env->get('LOG_LEVEL')) === 'debug') {
+            $env->set('LOG_LEVEL', self::LOG_LEVEL);
+            $fixed[] = 'LOG_LEVEL';
+        }
+
+        // install.bat turns HTTPS on (Step 7h), also on a server installed before it.
+        if ($httpsHost !== null && ($env->get('APP_URL') !== 'https://'.$httpsHost || $env->get('SESSION_SECURE_COOKIE') !== 'true')) {
+            $this->setHttps($env, $httpsHost);
+            $fixed[] = 'APP_URL';
+            $fixed[] = 'SESSION_SECURE_COOKIE';
+        }
+
+        // install.bat could not switch Apache to HTTPS: with a Secure-only login cookie on
+        // plain http:// nobody could log in, so the cookie goes back to plain HTTP until it works.
+        if ($plainHttp && ($env->get('SESSION_SECURE_COOKIE') !== 'false' || str_starts_with((string) $env->get('APP_URL'), 'https://'))) {
+            $env->set('SESSION_SECURE_COOKIE', 'false');
+            $env->set('APP_URL', (string) preg_replace('#^https://#i', 'http://', (string) $env->get('APP_URL')));
+            $fixed[] = 'APP_URL';
+            $fixed[] = 'SESSION_SECURE_COOKIE';
+            $this->warn('HTTPS is off again: APP_URL=http://... and SESSION_SECURE_COOKIE=false, so people can log in over http:// until install.bat succeeds.');
         }
 
         if (! $env->filled('MYSQLDUMP_PATH')) {
@@ -440,7 +493,7 @@ class InstallCommand extends Command
 
         if ($fixed !== []) {
             $env->save();
-            $this->info('Added the missing .env keys: '.implode(', ', $fixed).'.');
+            $this->info('Added or corrected these .env keys: '.implode(', ', $fixed).'.');
         } else {
             $this->line('No .env keys were missing.');
         }
@@ -450,6 +503,36 @@ class InstallCommand extends Command
         $cachesOk = $this->rebuildCaches($maintenance, $env);
 
         return $cachesOk ? self::SUCCESS : self::FAILURE;
+    }
+
+    // --- HTTPS (Step 7h) --------------------------------------------------------
+
+    /** The log level of a server: warnings and errors only. */
+    public const LOG_LEVEL = 'warning';
+
+    /**
+     * The server name from --https in small letters, null without --https, false
+     * when it is not a valid name.
+     */
+    private function httpsHost(): string|false|null
+    {
+        $value = $this->option('https');
+
+        if ($value === null || $value === '') {
+            return null;
+        }
+
+        $host = strtolower(trim((string) $value));
+
+        return HttpsCertificates::validName($host) ? $host : false;
+    }
+
+    /** APP_URL with https://, and the login cookie only over HTTPS. */
+    private function setHttps(EnvFile $env, string $host): void
+    {
+        $env->set('APP_URL', 'https://'.$host);
+        $env->set('SESSION_SECURE_COOKIE', 'true');
+        $this->info("HTTPS is on: APP_URL=https://{$host} and the login cookie travels only over HTTPS.");
     }
 
     // --- Pieces ------------------------------------------------------------

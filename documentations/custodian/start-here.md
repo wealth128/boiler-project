@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Version** | Document 1.0 · for system v1.0.0 |
-| **Date** | 2026-12-20 |
+| **Date** | 2026-12-21 |
 | **For** | The System custodian (Admin office, no IT knowledge needed). Read this page first. |
 
 **What the system is.** The hospital's own program for patient visits and census reports. The offices write in each visit. The Admin makes the reports. It works only inside the hospital network and needs no internet.
@@ -16,7 +16,8 @@
 | The backup PC is in (room) | |
 | The weekly USB drive is kept in (room) | |
 | The sealed envelope with the passwords is with | |
-| The office PCs open this address | `http://` |
+| The office PCs open this address | `https://` |
+| The USB stick with the `for-office-pcs` folder (`trust-certificate.bat`) is kept in | |
 | Technician / IT (name, phone) | |
 | Developer (name, phone) | |
 

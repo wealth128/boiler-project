@@ -5,6 +5,8 @@
 /public/fonts-manifest.dev.json
 /public/hot
 /public/storage
+# Made by install.bat on the server (php artisan census:certificate): trust-certificate.bat and the hospital certificate
+/for-office-pcs
 /storage/*.key
 /storage/pail
 /resources/js/actions

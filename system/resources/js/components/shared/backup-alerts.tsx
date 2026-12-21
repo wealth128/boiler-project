@@ -1,5 +1,6 @@
 import { Link, usePage } from '@inertiajs/react';
 import BackupController from '@/actions/App/Http/Controllers/Backup/BackupController';
+import HealthController from '@/actions/App/Http/Controllers/System/HealthController';
 import { DismissibleAlert } from '@/components/shared/dismissible-alert';
 import type { BackupAlert } from '@/features/backups/types';
 
@@ -10,19 +11,20 @@ import type { BackupAlert } from '@/features/backups/types';
  * on the Backups page itself, which shows the same warnings in full. On
  * System health the bars have no x. Each bar can be closed with the x (see
  * DismissibleAlert).
+ *
+ * The HTTPS certificate bar (yellow in its last 30 days, red once it ended)
+ * links to System health instead, and also shows on the Backups page.
  */
 export function BackupAlerts() {
     const { props, url } = usePage();
     const { backupAlerts, auth } = props;
-    const alerts = (backupAlerts ?? []) as BackupAlert[];
     const user = auth.user as typeof auth.user | null;
+    const onBackups = url.startsWith('/backups');
+    const alerts = ((backupAlerts ?? []) as BackupAlert[]).filter(
+        (alert) => !onBackups || alert.link === 'health',
+    );
 
-    if (
-        !user ||
-        user.role !== 'admin' ||
-        alerts.length === 0 ||
-        url.startsWith('/backups')
-    ) {
+    if (!user || user.role !== 'admin' || alerts.length === 0) {
         return null;
     }
 
@@ -36,10 +38,16 @@ export function BackupAlerts() {
                     dismissible={!url.startsWith('/system/health')}
                 >
                     <Link
-                        href={BackupController.index.url()}
+                        href={
+                            alert.link === 'health'
+                                ? HealthController.url()
+                                : BackupController.index.url()
+                        }
                         className="underline underline-offset-2 max-lg:inline-flex max-lg:min-h-10 max-lg:items-center"
                     >
-                        Open Backups
+                        {alert.link === 'health'
+                            ? 'Open System health'
+                            : 'Open Backups'}
                     </Link>
                 </DismissibleAlert>
             ))}

@@ -2,8 +2,8 @@
 
 | | |
 |---|---|
-| **Version** | Document 1.0 · for system v1.0.0 |
-| **Date** | 2026-10-26 |
+| **Version** | Document 1.1 · for system v1.0.0 |
+| **Date** | 2026-12-21 |
 | **For** | Part 1: the technician who installs the system on the hospital server PC (no programming tools needed). Part 2: the developer who builds the ready-to-install folder. |
 
 This page has two parts.
@@ -32,9 +32,10 @@ The server has **no internet**. Every installer below is copied onto the **hando
 | Free disk space | 10 GB on the drive that holds the system folder | 50 GB |
 | Network | Cable to the hospital network, a **fixed IP address** | |
 | Power | Never sleeps. On a UPS. | |
-| Port 80 | **Free.** No other web server on this PC (IIS, Skype, another Apache, XAMPP). | |
+| Port 80 | **Free.** No other web server on this PC (IIS, Skype, another Apache, XAMPP). It only sends browsers on to `https://`. | |
+| Port 443 (HTTPS) | **Free.** The system itself. VMware Workstation and some remote-access programs use it: stop them or move them. | |
 
-> **HTTPS – added in step 7h:** this table gets a row "Port 443: free" (port 80 stays open only to send visitors to `https://`), and the firewall note that `install.bat` opens 443 to the local network only.
+`install.bat` opens ports 80 and 443 in the Windows Firewall to the hospital network only (the server's own subnet), and blocks MySQL's port 3306 from outside.
 
 The backups go to a shared folder on a **second PC**, not to the server's own disk.
 
@@ -51,7 +52,7 @@ All files are on the handover USB. The file names below are the ones expected fr
 
 Do **not** use the "Lite" or "portable" Laragon editions unless you checked that they include MySQL 8 and Apache. `install.bat` checks and tells you.
 
-> **HTTPS – added in step 7h:** nothing extra to install. The certificates are made by `install.bat` with the `openssl.exe` that comes with Laragon. No new row in this table.
+**HTTPS needs nothing extra.** `install.bat` makes the certificates with PHP's `openssl` extension (one of the seven extensions below), and Apache's HTTPS part (`mod_ssl`) comes with Laragon Full. No internet, no new program.
 
 ### What goes on the handover USB
 
@@ -67,8 +68,7 @@ Tick each line when the file is on the USB. Bring a second, empty USB drive for 
 | ☐ | Documents as PDF (and Markdown) | Everything in the `documentations\` folder. Printed copies are handed over on paper. |
 | ☐ | Blank [acceptance-form.md](acceptance-form.md), [training-plan.md](training-plan.md) attendance sheet and [maintenance-calendar.md](maintenance-calendar.md) | Print on A4. |
 | ☐ | The sealed envelope sheet | **Empty.** Filled in on the server during the install. Never put a password on the USB. |
-
-> **HTTPS – added in step 7h:** a folder `for-office-pcs` with `trust-certificate.bat` and the hospital certificate file (made by `install.bat` on the server). Each office PC runs `trust-certificate.bat` once, so the browser stops saying "Not secure".
+| ☐ | A small USB stick for the office PCs (labelled "for-office-pcs") | **Empty** at first. After the install, copy `system\for-office-pcs` from the server onto it: `trust-certificate.bat`, the hospital certificate `census-ca.crt` and the server's addresses. Each office PC runs `trust-certificate.bat` once, so the browser shows a lock and not "Not secure". Nothing secret is on it. |
 
 ### Step by step
 
@@ -120,7 +120,7 @@ The system saves a backup every night at 02:00. The install asks where to save t
 
 **Never use only the server's main disk (C:).** If that disk breaks, the system and its backups are lost together. Type the folder with **forward slashes** (`/`), not backslashes. For a shared folder on another PC, the install asks for a Windows account that can write to it (see [deployment-steps.md](deployment-steps.md), Part D).
 
-> **HTTPS – added in step 7h:** the backup folder will also hold a copy of the hospital certificate files (written once by `install.bat`), so a new server can reuse them and the office PCs need nothing again.
+The backup folder also holds the folder `https-ca`: a copy of the hospital certificate and its **secret key**, written once by `install.bat`. A new server takes it from there, so the office PCs need nothing again. Share the backup folder with the server's backup account only (it holds all patient data anyway).
 
 ### MySQL root password
 
@@ -145,8 +145,7 @@ It stops, changes nothing, and says what to do for each line that says **FIX**.
 | PHP starts and is 8.4.1 or newer | See "Adding PHP to Laragon". |
 | PHP is the Thread Safe build | Apache cannot use the Non Thread Safe build. Use the Thread Safe zip. |
 | Port 80 is free | Stop the program that uses it. The message names it. |
-
-> **HTTPS – added in step 7h:** one more line in this table: "Port 443 is free", with the same fix (stop the program that uses it).
+| Port 443 is free | The same: stop the program that uses it (often VMware Workstation). The message names it. |
 
 The next lines come from `php artisan census:install`, which runs right after: the seven PHP extensions, OPcache, the writable folders, the upload limits (2 MB or more) and that MySQL can be reached. Each one also says FIX with one line on what to do.
 

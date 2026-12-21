@@ -49,6 +49,27 @@ return [
         'password' => env('RESTORE_TEST_PASSWORD'),
     ],
 
+    // HTTPS on the hospital network (Step 7h). php artisan census:certificate
+    // (run by install.bat and renew-cert.bat) makes a private "hospital
+    // certificate authority" once (10 years) and a server certificate signed
+    // by it (825 days). Office PCs trust the authority once with
+    // trust-certificate.bat, so a new server certificate needs nothing there.
+    'https' => [
+        // The certificates and their keys. Outside the web folder (public/) and
+        // outside the picture zip of the backups (storage/app/private). On the
+        // server only Administrators and SYSTEM can open this folder.
+        'folder' => storage_path('app/https'),
+        // The folder the custodian copies to a USB stick: trust-certificate.bat,
+        // the authority's .crt file and the server's addresses.
+        'office_folder' => base_path('for-office-pcs'),
+        // Where the trust-certificate.bat that goes into that folder comes from.
+        'office_templates' => base_path('scripts/windows/office-pc'),
+        // More names for the server certificate, comma separated, e.g. a name
+        // IT added on the network for this server ("census-server"). The
+        // computer name, localhost and the server's IP addresses are always in it.
+        'extra_names' => env('HTTPS_EXTRA_NAMES', ''),
+    ],
+
     // Shown on the System health page and saved in the audit log by
     // census:update. Change it with each release.
     'version' => '1.0.0',

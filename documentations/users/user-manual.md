@@ -2,8 +2,8 @@
 
 | | |
 |---|---|
-| **Version** | Document 1.0 · for system v1.0.0 |
-| **Date** | 2026-10-26 |
+| **Version** | Document 1.1 · for system v1.0.0 |
+| **Date** | 2026-12-21 |
 | **For** | Everyone who uses the system: Encoder (ER), Admin, System Admin and Viewer (Commanding Officer). No IT knowledge needed. |
 
 ## Before you start
@@ -27,7 +27,11 @@ The top bar shows your role next to your name, for example "Encoder · Emergency
 2. Click the address bar at the top, type the server address your custodian gave you, and press **Enter**.
 3. The login page opens. Always use this same address. Do not make a second address for it.
 
-> **HTTPS – added in step 7h:** the address will start with https:// and a "Not secure" warning will no longer appear; say here what the lock sign means.
+**The lock.** The address starts with `https://` (for example `https://census-server/`), and the browser shows a small **lock** next to it. The lock means two things: you are on the real hospital server, and what you type (also your password and the patient's name) travels across the network scrambled, so no other PC can read it. The custodian sets up each office PC once so the lock shows. Use the desktop shortcut **Patient Encoding and Reports** that it makes.
+
+**If the browser says "Not secure" or "Your connection is not private",** do **not** click **Advanced** or **Continue**. Close the page and tell the custodian. The PC is not set up yet, or something is wrong with the server's certificate. Nothing is lost: the other PCs still work.
+
+![The Log in page over https: the lock next to the address](../screenshots/custodian-https-lock.png)
 
 **Log in.** You log in with your **username** (not an email) and your password. There is no sign-up page. The Admin or the System Admin makes your account. There is no "Forgot password" link: ask the Admin or the System Admin.
 
@@ -72,7 +76,7 @@ When you need something that is not on your list, ask the Admin.
 
 1. Open the browser and type the server address your custodian gave you. Press **Enter**.
 
-> **HTTPS – added in step 7h:** the address starts with https:// and a "Not secure" warning no longer appears.
+   The address starts with `https://`, and a **lock** shows next to it. If the browser says **"Not secure"** or **"Your connection is not private"**, do not go on: tell the custodian (this PC needs `trust-certificate.bat` once).
 
 2. Click **Username** and type your username (small letters, for example `encoder1`).
 3. Click **Password** and type your password. The eye button in the box shows or hides it.
@@ -339,14 +343,14 @@ The left menu shows: **Encode Patient**, **Patient Records**, **Reports**, and u
 
 1. Open the browser and type the server address your custodian gave you. Press **Enter**.
 
-> **HTTPS – added in step 7h:** the address starts with https:// and a "Not secure" warning no longer appears.
+   The address starts with `https://`, and a **lock** shows next to it. If the browser says **"Not secure"** or **"Your connection is not private"**, do not go on: tell the custodian (this PC needs `trust-certificate.bat` once).
 
 2. Type your **Username** and **Password**, then click **Log in**.
 3. You land on **Encode Patient**.
 
 ![Login page](../screenshots/all-login.png)
 
-**The top bar** shows the hospital name (and logo if one is set), your name and role ("Admin · Admin Office"), and the sun or moon button. Under it, yellow or red bars can appear on every page. They are warnings for you only: for example "The weekly USB copy is overdue ..." (button **Open Backups**) or "Automatic tasks are not running ..." (button **Open System health**). The x on a bar hides it for now.
+**The top bar** shows the hospital name (and logo if one is set), your name and role ("Admin · Admin Office"), and the sun or moon button. Under it, yellow or red bars can appear on every page. They are warnings for you only: for example "The weekly USB copy is overdue ..." (button **Open Backups**) or "Automatic tasks are not running ..." (button **Open System health**), or "The HTTPS certificate ends on ..." (button **Open System health**). The x on a bar hides it for now.
 
 ![The Admin top bar and menu](../screenshots/admin-top-bar.png)
 
@@ -647,9 +651,9 @@ Click **System health**. The top line says how many problems and warnings there 
 
 ![System health](../screenshots/admin-system-health.png)
 
-The table has **Check**, **Result** (**OK**, **Warning** or **Problem**), **What we found** and **What to do**. Problems come first. **Show** lets you look at **All**, **Problems**, **Warnings** or **OK**. **Check again** checks now. The checks include: **Database**, **Last backup**, **Backup folder**, **Backup of pictures**, **Test restore of backups**, **Copy to USB**, **Audit log clean-up**, **Automatic tasks (scheduler)**, **Storage folders**, **Upload limits**, **Safe settings**, **Speed settings**, **PHP version**, **System version**.
+The table has **Check**, **Result** (**OK**, **Warning** or **Problem**), **What we found** and **What to do**. Problems come first. **Show** lets you look at **All**, **Problems**, **Warnings** or **OK**. **Check again** checks now. The checks include: **Database**, **Last backup**, **Backup folder**, **Backup of pictures**, **Test restore of backups**, **Copy to USB**, **Audit log clean-up**, **Automatic tasks (scheduler)**, **Storage folders**, **Upload limits**, **Safe settings**, **HTTPS certificate**, **Speed settings**, **PHP version**, **System version**.
 
-> **HTTPS – added in step 7h:** a check for the HTTPS certificate will appear in this list; say what its Warning and Problem mean here.
+**HTTPS certificate** is the server's proof for the browsers (the lock). **OK** says until when it is valid. A **Warning** says "The server certificate ends on <date>, in <N> days.": it lasts about 2 years and 3 months, and the warning comes 60 days before the end. From 30 days before, a yellow bar shows on every page too. Tell the custodian or IT: they run `renew-cert.bat` on the server, and nothing is needed on the office PCs. A **Problem** says it expired, or that the server's name or address changed: the browsers then show a warning instead of the Log in page. Tell IT at once.
 
 For a **Warning** or **Problem**, read **What to do**. Most of them say "Tell IT". Do not try to fix them yourself.
 
@@ -746,6 +750,8 @@ Messages about logging in, passwords and encoding are the same as in Chapter 1. 
 | "No USB drive found. Plug the USB drive into the server PC, wait a few seconds, then click “Look again”." | The server cannot see a USB drive. | Plug it into the **server PC**, then click **Look again**. |
 | "Backup failed: ..." / "Test restore failed: ..." / "The last backup failed on ... Tell IT." | A backup or test did not work. | Tell IT. |
 | "Automatic tasks are not running (no backup, no 8 PM sign-out). Tell IT." | The system's timer stopped. | Tell IT at once. |
+| "The HTTPS certificate ends on ... (in ... days). Tell IT to run renew-cert.bat on the server." (yellow bar) / "The HTTPS certificate expired on ... Browsers show a warning. Tell IT to run renew-cert.bat on the server." (red bar) | The server's certificate (the lock) ends soon, or ended. | Tell the custodian or IT. They run `renew-cert.bat` on the server. |
+| The browser says "Not secure" or "Your connection is not private" | This PC does not trust the server yet, or the certificate ended. | Do not continue. Tell the custodian. |
 | "Imported 118 visits, skipped 2." | The import worked. | Check **Patient Records > Visits**. |
 | "This file was already imported." / "That file is no longer available. Upload it again." | The file was used, or waited more than an hour. | Upload it again if needed. |
 | "Choose the file to import." / "The file is bigger than 2 MB. Split it into smaller files." | The upload was not accepted. | Choose a file up to 2 MB. |
@@ -803,7 +809,7 @@ The left menu shows **User Accounts** under **ADMINISTRATION**, and **Log out**.
 
 1. Open the browser and type the server address your custodian gave you. Press **Enter**.
 
-> **HTTPS – added in step 7h:** the address starts with https:// and a "Not secure" warning no longer appears.
+   The address starts with `https://`, and a **lock** shows next to it. If the browser says **"Not secure"** or **"Your connection is not private"**, do not go on: tell the custodian (this PC needs `trust-certificate.bat` once).
 
 2. Type your **Username** and **Password**, then click **Log in**.
 3. You land on **User Accounts**.
@@ -938,7 +944,7 @@ The left menu shows **Reports** and **Log out**.
 
 1. Open the browser and type the server address your custodian gave you. Press **Enter**.
 
-> **HTTPS – added in step 7h:** the address starts with https:// and a "Not secure" warning no longer appears.
+   The address starts with `https://`, and a **lock** shows next to it. If the browser says **"Not secure"** or **"Your connection is not private"**, do not go on: tell the custodian (this PC needs `trust-certificate.bat` once).
 
 2. Type your **Username** and **Password**, then click **Log in**.
 3. You land on **Reports**.

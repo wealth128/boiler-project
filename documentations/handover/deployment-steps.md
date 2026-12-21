@@ -2,8 +2,8 @@
 
 | | |
 |---|---|
-| **Version** | Document 1.0 · for system v1.0.0 |
-| **Date** | 2026-10-26 |
+| **Version** | Document 1.1 · for system v1.0.0 |
+| **Date** | 2026-12-21 |
 | **For** | The developer or technician who installs the system on the hospital server PC |
 
 Use this page on the **hospital server**. Do the same list first on a spare PC ([spare-pc-test.md](spare-pc-test.md)): the server must never be the first place these steps run.
@@ -20,9 +20,10 @@ Use this page on the **hospital server**. Do the same list first on a spare PC (
 | ☐ | A Windows account that can write to that shared folder, and its password (only if backups go to another PC) |
 | ☐ | The sealed-envelope sheet (empty) and a pen. **Passwords go on paper only, never in a file or a message.** |
 | ☐ | One office PC on the same network, for the checks from the office side |
+| ☐ | A small empty USB stick for the `for-office-pcs` folder (`trust-certificate.bat`, made by the install) |
 | ☐ | The printed documents ([../users/user-manual.md](../users/user-manual.md), [../users/keyboard-shortcuts.md](../users/keyboard-shortcuts.md), [../custodian/custodian-card.md](../custodian/custodian-card.md), [../custodian/operations-guide.md](../custodian/operations-guide.md), [../custodian/recovery-guide.md](../custodian/recovery-guide.md)) |
 
-> **HTTPS – added in step 7h:** HTTPS is decided for this hospital (2026-10-26). In 7h this page gets: the certificate made by `install.bat`, port 443 in the firewall check, the System health line "HTTPS certificate", and `trust-certificate.bat` on every office PC. Until 7h is built, everything below uses `http://` and port 80.
+**HTTPS.** The system runs over `https://` (decided 2026-10-26). `install.bat` makes the hospital certificate (10 years) and the server certificate (825 days) itself, opens port 443, and lets port 80 only send browsers on to `https://`. Each office PC runs `trust-certificate.bat` once (Part F). Background: *HTTPS* in [../custodian/operations-guide.md](../custodian/operations-guide.md).
 
 ---
 
@@ -102,6 +103,7 @@ Use this page on the **hospital server**. Do the same list first on a spare PC (
     **Check:** these lines appear, in this order:
     - "Database patient_census and the user census_app are ready."
     - "The test restore account census_restore_test is ready (rights on patient_census_restore_test only)."
+    - "HTTPS is on: APP_URL=https://census-server and the login cookie travels only over HTTPS." (with the server's name)
     - "The .env file is written (production settings, new application key)."
     - "Migrations done (N run)."
     - "Dropdown lists and settings are filled in."
@@ -119,14 +121,24 @@ Use this page on the **hospital server**. Do the same list first on a spare PC (
 25. **Check the Windows parts.** Read the lines the window prints.
     **Check:** you see these lines:
     - "OK  bind-address=127.0.0.1" (or "bind-address=127.0.0.1 was added to my.ini.")
-    - "OK  C:\laragon\etc\apache2\sites-enabled\00-census.conf" (the path may differ)
+    - "Making the HTTPS certificates...", then "NEW  A hospital certificate authority was made (valid 10 years). Every office PC must run trust-certificate.bat once." (on a **replacement** server it says instead "OK  The hospital certificate authority was taken from the backup folder. Office PCs that trusted it before need nothing.")
+    - "OK  A new server certificate was made (there is none yet)." with "Valid until <date>, for:" and the server's name, `localhost`, `127.0.0.1` and its IP addresses
+    - "OK  A copy of the hospital certificate authority is in the backup folder (https-ca), for a new server."
+    - "OK  The folder for the office PCs is ready: C:\census\system\for-office-pcs"
+    - "OK  Only Administrators and the web server can open C:\census\system\storage\app\https"
+    - "OK  This server trusts the hospital certificate."
+    - "OK  C:\laragon\etc\apache2\sites-enabled\00-census.conf (https on port 443, port 80 only sends browsers on to https://)" (the path may differ)
     - "OK  CensusMySQL and CensusApache: start with Windows, restart after a crash"
-    - "OK  CensusMySQL started" and "OK  CensusApache started"
-    - "OK  http://localhost:80/ shows the login page"
+    - "OK  CensusMySQL started" and "OK  CensusApache started with the HTTPS site"
+    - "OK  https://localhost/ shows the login page" and "OK  http://localhost:80/ jumps to https://"
     **If it does not look like that:**
-    - "FAILED to start CensusApache" with "Another program may be using port 80": find and stop that program (IIS, Skype, another web server), then do step 11 again.
-    - "FAILED: Apache does not accept its settings." The new site file was removed. Run the command the window prints to see why.
-    - "A file that Laragon makes was not found": open Laragon once, click **Start All**, then **Stop All**, close it, and do step 11 again.
+    - "FAILED to start CensusApache" with "Another program may be using port 80 or 443": find and stop that program (IIS, Skype, VMware, another web server), then do step 11 again. If it also says "The old site file was put back", HTTPS is not on yet: the window then says "Turning the HTTPS settings in .env off again, so people can log in over http:// for now..." Fix the program on the port and run `install.bat` again.
+    - "FAILED: the Apache site file was not changed. Read the reason above." Apache refused the new site file and the old one was kept. The reason Apache gave is printed above it. The window also turns the HTTPS settings in `.env` off again, so the old `http://` site still lets people log in.
+    - "Stopped: the rights on ... could not be limited to Administrators, so no key was written." `install.bat` was not run as administrator: right-click it, **Run as administrator**.
+    - "FAILED: the certificates could not be made." Read the line "Stopped: ..." above it.
+    - "A file that Laragon makes was not found" (also "Apache's HTTPS part, ...\modules\mod_ssl.so"): open Laragon once, click **Start All**, then **Stop All**, close it, and do step 11 again. `mod_ssl.so` missing means a Laragon edition without HTTPS: use Laragon Full.
+    - "WARNING  The backup folder ... could not be reached, so the certificate authority was not copied there.": check the backup folder, then run `install.bat` again (it copies it then).
+    - "FAILED: the web page did not show the login page over HTTPS.": read Apache's error log (the window names it).
 
 26. **Read the line "NEVER click "Start All" in Laragon on this server."** From now on MySQL and Apache start by themselves with Windows, even when nobody is logged in.
     **Check:** in Laragon Menu, Preferences, the options to start Laragon with Windows are off. Leave them off.
@@ -144,12 +156,13 @@ Use this page on the **hospital server**. Do the same list first on a spare PC (
     **If it does not look like that:** "FAILED: the backup did not work when run by the task." Check that the backup PC is on, the folder is shared, and the account can write there. Then do step 11 again. It is safe to run again.
 
 30. **Check the firewall lines.**
-    **Check:** "OK  Port 80 is open to the local network only." and "OK  Port 3306 (MySQL) is blocked from outside. The system on this PC still works."
+    **Check:** "OK  Ports 443 (HTTPS) and 80 (only sends browsers on to https://) are open to the local network only." and "OK  Port 3306 (MySQL) is blocked from outside. The system on this PC still works."
 
-31. **Write the address on a card.** The window prints "Office PCs open this address in their browser:" with `http://<server name>/` and one `http://<IP address>/` for each network card.
-    **Check:** the card has the name address and the IP address.
+31. **Write the address on a card.** The window prints "Office PCs open this address in their browser:" with `https://<server name>/` and one `https://<IP address>/` for each network card, then the folder `C:\census\system\for-office-pcs`.
+    **Check:** the card has the name address and the IP address, and the line "If the browser says Not secure, run trust-certificate.bat (as administrator)."
 
-> **HTTPS – added in step 7h:** the addresses printed here start with `https://`, the window also prints where the `for-office-pcs` folder with `trust-certificate.bat` was made, and the card also says "If the browser says Not secure, run trust-certificate.bat".
+31a. **Copy the folder `C:\census\system\for-office-pcs` to the small USB stick.** Label it "for-office-pcs".
+    **Check:** the stick holds `trust-certificate.bat`, `census-ca.crt`, `server-address.txt`, `find-server.ps1` and `READ-ME.txt`. **No file ending in `.key`**: the keys never leave the server.
 
 32. **Press any key to close the window.**
     **Check:** the last lines say "Finished." If they say "Something needs attention (code 1)", read the lines above and the file `C:\census\system\storage\logs\scripts.log` (it never holds passwords), fix, and run `install.bat` again. Running it again is safe.
@@ -161,7 +174,7 @@ Use this page on the **hospital server**. Do the same list first on a spare PC (
 33. **Wait 2 minutes.** The scheduler task writes its first "last ran" time every minute.
 
 34. **Right-click `health.bat`. Choose Run as administrator.**
-    **Check:** the window prints 17 lines, one for each check. Read them with the table below. **No line may start with `PROBLEM`.**
+    **Check:** the window prints 18 lines, one for each check. Read them with the table below. **No line may start with `PROBLEM`.**
 
     | Check name | Expected today |
     |---|---|
@@ -172,7 +185,8 @@ Use this page on the **hospital server**. Do the same list first on a spare PC (
     | Server disk space | OK (Warning under 10 GB free, Problem under 2 GB) |
     | Automatic tasks (scheduler) | OK, "Ran at HH:MM." |
     | Safe settings | OK, "Production mode, debug off." |
-    | Speed settings | Warning, "The log level is debug." (the install copies the example file, which says `debug`). In `C:\census\system\.env` set `LOG_LEVEL=warning`, then run `php artisan optimize`. Run `health.bat` again: **OK**, "OPcache on, caches built, log level warning." |
+    | HTTPS certificate | OK, "Valid until <date about 2 years and 3 months from today>, for <server name>, localhost, 127.0.0.1, <IP address>." |
+    | Speed settings | OK, "OPcache on, caches built, log level warning." (the install writes `LOG_LEVEL=warning`) |
     | Storage folders | OK, "Writable." |
     | Upload limits | OK, "At least 2 MB." |
     | PHP version | OK |
@@ -192,18 +206,17 @@ Use this page on the **hospital server**. Do the same list first on a spare PC (
     **Check:** one task **Census - Scheduler**, trigger every 1 minute, "Run whether user is logged on or not".
 
 37. **Open Windows Defender Firewall with Advanced Security, Inbound Rules.**
-    **Check:** the rule **Census - Web (local network only)** (Allow, port 80, remote address Local subnet) and the rule **Census - Block MySQL from outside** (Block, port 3306).
+    **Check:** the rule **Census - Web (local network only)** (Allow, ports 80 and 443, remote address Local subnet) and the rule **Census - Block MySQL from outside** (Block, port 3306). Port 80 only sends browsers on to `https://`.
 
-> **HTTPS – added in step 7h:** a rule for port 443 (allow, local network only) next to the web rule, and port 80 only for the redirect.
-
-38. **From the office PC, open the address from the card** (`http://<server name>/`).
-    **Check:** the **Log in** page shows, with a **Username** box.
+38. **On the office PC, run `trust-certificate.bat` from the USB stick** (right-click, **Run as administrator**, **Yes**). Then open the new desktop shortcut **Patient Encoding and Reports**.
+    **Check:** the window said "OK  This PC trusts the hospital certificate (Chrome and Edge)." and "OK  https://<server name>/ opens with no warning.". The **Log in** page shows, with a **lock** next to the address (no "Not secure") and a **Username** box.
     **If it does not look like that:** try the IP address from the card. If the IP works and the name does not, the name is not known on this network: use the IP, or ask the network person to add the name. If neither works, see "No office PC can open the system" in [../custodian/troubleshooting.md](../custodian/troubleshooting.md).
 
 39. **From the office PC, open PowerShell and type** `Test-NetConnection <server IP> -Port 3306`.
-    **Check:** the result says `TcpTestSucceeded : False`. Then type `Test-NetConnection <server IP> -Port 80`. It says `True`.
+    **Check:** the result says `TcpTestSucceeded : False`. Then type `Test-NetConnection <server IP> -Port 443`. It says `True`. Then `Test-NetConnection <server IP> -Port 80`: `True` too.
 
-> **HTTPS – added in step 7h:** also check `Test-NetConnection <server IP> -Port 443` says `True`, and `http://<server name>/` jumps to `https://<server name>/` with no "Not secure" warning after `trust-certificate.bat` was run on that PC.
+39a. **In the office PC's browser, type `http://<server name>/`** (with `http`, not `https`).
+    **Check:** the address changes by itself to `https://<server name>/` and the **Log in** page shows with a lock.
 
 40. **Restart the server PC. Do not log in on it.** Wait 5 minutes.
     **Check:** from the office PC, the **Log in** page shows. MySQL and Apache started by themselves. (Delayed start can take a few minutes.)
@@ -248,7 +261,7 @@ Log in as Admin for this part.
 49. **Unplug the USB and put it in another room.**
 
 50. **Open System health.**
-    **Check:** the top line says "0 problems". **Test restore of backups** and **Copy to USB** are OK. **Speed settings** is OK. Only **Audit log clean-up** may still be a Warning until 04:30 tomorrow. After tomorrow 04:30, run `health.bat` once more: all 17 must be OK.
+    **Check:** the top line says "0 problems". **Test restore of backups** and **Copy to USB** are OK. **Speed settings** and **HTTPS certificate** are OK. Only **Audit log clean-up** may still be a Warning until 04:30 tomorrow. After tomorrow 04:30, run `health.bat` once more: all 18 must be OK.
 
 ---
 
@@ -256,10 +269,8 @@ Log in as Admin for this part.
 
 For **each** office PC that will use the system:
 
-51. **Make a desktop shortcut** to the address on the card.
-    **Check:** double-clicking it shows the **Log in** page.
-
-> **HTTPS – added in step 7h:** on each office PC, run `trust-certificate.bat` from the `for-office-pcs` folder once (right-click, Run as administrator). It makes the shortcut to `https://<server name>/` too.
+51. **Run `trust-certificate.bat`** from the `for-office-pcs` USB stick once (right-click, **Run as administrator**, **Yes**). It makes the PC trust the hospital certificate (Chrome, Edge, and Firefox if installed) and makes the desktop shortcut **Patient Encoding and Reports** to `https://<server name>/`.
+    **Check:** double-clicking the shortcut shows the **Log in** page with a lock and no "Not secure". Never click "Advanced" > "Continue" on a certificate warning: see [../custodian/troubleshooting.md](../custodian/troubleshooting.md), entry 36.
 
 52. **Print [../users/keyboard-shortcuts.md](../users/keyboard-shortcuts.md)** and put it beside each PC.
     **Check:** one sheet beside every PC that encodes.
@@ -324,11 +335,11 @@ For **each** office PC that will use the system:
 | The Windows parts fail (steps 24 to 30) | Run `install.bat` again: it never touches data and only makes what is missing. A bad Apache site file is rolled back by the install itself. |
 | You want to remove the services, task and firewall rules | Right-click `uninstall-tasks.bat`, Run as administrator, type `YES`. **Data, backups and system files are not touched.** The system stops working until `install.bat` is run again. The Apache site file and the `my.ini.bak` copy stay. |
 | Test data got onto the server before go-live | Clean reinstall. Take a backup and keep it. Drop `patient_census` as in the row above (while MySQL still runs). Run `uninstall-tasks.bat` (type `YES`). Delete `C:\census\system\.env` and the contents of `C:\census\system\storage\app\private`. Run `install.bat`. There is deliberately no "delete all data" button in the system. |
+| The certificate is wrong or expired, or the server's name or IP address changed | Run `renew-cert.bat` (as administrator). It makes a new server certificate from the same hospital certificate and restarts Apache. The office PCs need nothing. See [../custodian/troubleshooting.md](../custodian/troubleshooting.md), entries 37 and 38. |
+| HTTPS cannot be made to work at all (Apache refuses the site file or will not start on 443) | `install.bat` keeps the old site file and turns the HTTPS settings in `.env` off again (`census:install --repair --plain-http`), so people can still log in over `http://`. Fix what it says and run `install.bat` again; it switches HTTPS on. If the window says "That did not work either", set `SESSION_SECURE_COOKIE=false` in `.env` and run `php artisan optimize`. Call the developer. |
 | A later update breaks the system | `update.bat` leaves the site in maintenance mode on purpose and prints the way back: `php artisan up`, or `php artisan census:restore <the backup it took first>`. See "Update to a new version" in [../custodian/operations-guide.md](../custodian/operations-guide.md). |
 | The server dies after go-live | [../custodian/recovery-guide.md](../custodian/recovery-guide.md). |
 | The whole go-live must be undone | The offices go back to their Google Sheets tally (they keep it until [acceptance-form.md](acceptance-form.md) is signed). Keep the last backup. |
-
-> **HTTPS – added in step 7h:** a row for "The certificate is wrong or expired": `renew-cert.bat` makes a new server certificate from the same hospital certificate, and the office PCs need nothing.
 
 ---
 

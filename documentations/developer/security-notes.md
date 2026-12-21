@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Version** | Document 1.0 · for system v1.0.0 |
-| **Date** | 2026-12-20 |
+| **Date** | 2026-12-21 |
 | **For** | A developer who changes the system. A short form of `planning/security.md`, which has the full text. |
 
 ## 1. What we protect, and from what
@@ -14,9 +14,8 @@ The system holds patient names, birthdates and diagnoses (Data Privacy Act of 20
 - a user sees data that is not for their role;
 - a record is changed or deleted and nobody can see who did it;
 - the server PC breaks and the data is gone;
-- the server PC, a backup or a USB drive is stolen.
-
-> **HTTPS – added in step 7h:** over plain HTTP, someone on the same network could read what is sent, also passwords. HTTPS closes this.
+- the server PC, a backup or a USB drive is stolen;
+- someone on the same network reads what is sent, also passwords. **HTTPS closes this** (Step 7h): every page travels over TLS 1.2 or newer, port 80 only redirects, and the login cookie is sent only over HTTPS.
 
 ## 2. The protections, and where they are
 
@@ -37,6 +36,7 @@ The system holds patient names, birthdates and diagnoses (Data Privacy Act of 20
 | Passwords and keys are removed from the log files | `app/Services/RedactSecretsInLogs.php` |
 | Backups, signatures and uploads are never in `public/` | `storage/app/private`, the backup folder |
 | The test restore can only touch its own scratch database | `app/Services/TestRestoreService.php` |
+| HTTPS with the hospital's own certificate authority; the private keys stay in `storage/app/https` (Administrators and SYSTEM only) and `BACKUP_PATH/https-ca`; the login cookie is `Secure` | `app/Services/HttpsCertificates.php`, `app/Console/Commands/CertificateCommand.php`, `scripts/windows/write-vhost.ps1`, `config/session.php` |
 
 The last full check, with every finding, is in [../reports/security-review-2026-10.md](../reports/security-review-2026-10.md).
 
@@ -57,6 +57,7 @@ The last full check, with every finding, is in [../reports/security-review-2026-
 13. A new or reset password ends the old sessions (`UserSessions`) and changes the `remember_token`.
 14. What can be pressed twice at once takes a lock, and checks the rule again inside the lock.
 15. Locks for related records use the same key (`month-close:YYYY` for months).
+16. **The HTTPS keys** (`census-ca.key`, `server.key`) never leave `storage/app/https` and the backup folder's `https-ca`: never in git, a log, the audit log, the picture zip, the USB copy or `for-office-pcs`. Never set `SESSION_SECURE_COOKIE=false` on the server.
 
 Also fixed by decision: there is only **one active Admin and one active System Admin**, and the System Admin sees **no patient data**. The **AFP serial number** is collected for personnel and retirees only (the project owner decided this on 2026-12-20); it is patient data like the name, so it never goes in a log file, a report or an export.
 

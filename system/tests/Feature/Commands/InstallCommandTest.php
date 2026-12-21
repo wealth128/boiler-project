@@ -329,12 +329,13 @@ it('--repair adds missing .env keys, rebuilds the caches and changes no data', f
     $this->artisan('census:install', ['--repair' => true])
         ->expectsQuestion('Backup folder', $this->backupDir)
         ->expectsQuestion(InstallCommand::ROOT_PROMPT, 'root-secret-Pw1')
-        ->expectsOutputToContain('Added the missing .env keys: APP_DEBUG, LOG_STACK, MYSQLDUMP_PATH, MYSQL_PATH, BACKUP_PATH, RESTORE_TEST_PASSWORD.')
+        ->expectsOutputToContain('Added or corrected these .env keys: APP_DEBUG, LOG_STACK, LOG_LEVEL, MYSQLDUMP_PATH, MYSQL_PATH, BACKUP_PATH, RESTORE_TEST_PASSWORD.')
         ->assertSuccessful();
 
     $env = new EnvFile($this->envPath);
     expect($env->get('APP_DEBUG'))->toBe('false')
         ->and($env->get('LOG_STACK'))->toBe('daily')
+        ->and($env->get('LOG_LEVEL'))->toBe('warning')
         ->and($env->get('MYSQLDUMP_PATH'))->toBe('C:/fake/mysqldump.exe')
         ->and($env->get('MYSQL_PATH'))->toBe('C:/fake/mysql.exe')
         ->and($env->get('BACKUP_PATH'))->toBe(str_replace('\\', '/', $this->backupDir))
@@ -352,7 +353,7 @@ it('--repair adds missing .env keys, rebuilds the caches and changes no data', f
 
 it('--repair leaves a .env that is complete alone', function () {
     userWithRole('admin', ['username' => 'admin']);
-    $text = "APP_KEY=base64:k\nDB_PASSWORD=x\nAPP_ENV=production\nAPP_DEBUG=false\nLOG_STACK=daily\nMYSQLDUMP_PATH=C:/fake/mysqldump.exe\nMYSQL_PATH=C:/m2\nBACKUP_PATH=C:/b\nRESTORE_TEST_PASSWORD=r\n";
+    $text = "APP_KEY=base64:k\nDB_PASSWORD=x\nAPP_ENV=production\nAPP_DEBUG=false\nLOG_STACK=daily\nLOG_LEVEL=warning\nMYSQLDUMP_PATH=C:/fake/mysqldump.exe\nMYSQL_PATH=C:/m2\nBACKUP_PATH=C:/b\nRESTORE_TEST_PASSWORD=r\n";
     file_put_contents($this->envPath, $text);
 
     $this->artisan('census:install', ['--repair' => true])
@@ -399,7 +400,124 @@ it('--repair still stops on a FIX line', function () {
     $this->artisan('census:install', ['--repair' => true])->expectsOutputToContain('FIX  PHP extension zip')->assertFailed();
 });
 
+// --- HTTPS and the log level (Step 7h) -----------------------------------------
+
+it('writes LOG_LEVEL=warning, and keeps plain http without --https (SESSION_SECURE_COOKIE false)', function () {
+    install($this)->assertSuccessful();
+
+    $env = new EnvFile($this->envPath);
+
+    expect($env->get('LOG_LEVEL'))->toBe('warning')
+        ->and($env->get('SESSION_SECURE_COOKIE'))->toBe('false')
+        ->and($env->get('APP_URL'))->not->toStartWith('https://');
+});
+
+it('with --https writes APP_URL https://<name> and SESSION_SECURE_COOKIE=true', function () {
+    install($this, ['--https' => 'CENSUS-SERVER'])
+        ->expectsOutputToContain('HTTPS is on: APP_URL=https://census-server')
+        ->assertSuccessful();
+
+    $env = new EnvFile($this->envPath);
+
+    expect($env->get('APP_URL'))->toBe('https://census-server')
+        ->and($env->get('SESSION_SECURE_COOKIE'))->toBe('true')
+        ->and($env->get('LOG_LEVEL'))->toBe('warning')
+        ->and(file_get_contents($this->logPath))->toContain('HTTPS on for census-server');
+});
+
+it('refuses an --https name that is not a computer name, before anything is asked or changed', function (string $name) {
+    $this->artisan('census:install', ['--https' => $name])
+        ->expectsOutputToContain('The --https name may only use letters, numbers, dots and dashes')
+        ->assertFailed();
+
+    expect(SetupLog::names())->toBe([])
+        ->and(file_exists($this->envPath))->toBeFalse();
+})->with(['two words', 'evil.example/x', 'name_with_underscore', '-dash-first']);
+
+it('--repair --https turns HTTPS on for a server installed before it, and LOG_LEVEL debug becomes warning', function () {
+    userWithRole('admin', ['username' => 'admin']);
+    file_put_contents($this->envPath, "APP_URL=http://localhost:8000\nAPP_KEY=base64:k\nDB_PASSWORD=x\nAPP_ENV=production\nAPP_DEBUG=false\nLOG_STACK=daily\nLOG_LEVEL=debug\nSESSION_SECURE_COOKIE=false\nMYSQLDUMP_PATH=C:/m\nMYSQL_PATH=C:/m2\nBACKUP_PATH=C:/b\nRESTORE_TEST_PASSWORD=r\n");
+
+    $this->artisan('census:install', ['--repair' => true, '--https' => 'census-server'])
+        ->expectsOutputToContain('Added or corrected these .env keys: LOG_LEVEL, APP_URL, SESSION_SECURE_COOKIE.')
+        ->assertSuccessful();
+
+    $env = new EnvFile($this->envPath);
+
+    expect($env->get('APP_URL'))->toBe('https://census-server')
+        ->and($env->get('SESSION_SECURE_COOKIE'))->toBe('true')
+        ->and($env->get('LOG_LEVEL'))->toBe('warning')
+        ->and($env->get('APP_KEY'))->toBe('base64:k');
+
+    // Run again: nothing left to change.
+    $this->artisan('census:install', ['--repair' => true, '--https' => 'census-server'])
+        ->expectsOutputToContain('No .env keys were missing.')
+        ->assertSuccessful();
+});
+
+it('--repair --plain-http turns HTTPS off again so people can log in over http (install.bat, when Apache could not serve HTTPS)', function () {
+    userWithRole('admin', ['username' => 'admin']);
+    file_put_contents($this->envPath, "APP_URL=https://census-server\nAPP_KEY=base64:k\nDB_PASSWORD=x\nAPP_ENV=production\nAPP_DEBUG=false\nLOG_STACK=daily\nLOG_LEVEL=warning\nSESSION_SECURE_COOKIE=true\nMYSQLDUMP_PATH=C:/m\nMYSQL_PATH=C:/m2\nBACKUP_PATH=C:/b\nRESTORE_TEST_PASSWORD=r\n");
+
+    $this->artisan('census:install', ['--repair' => true, '--plain-http' => true])
+        ->expectsOutputToContain('HTTPS is off again')
+        ->assertSuccessful();
+
+    $env = new EnvFile($this->envPath);
+
+    expect($env->get('APP_URL'))->toBe('http://census-server')
+        ->and($env->get('SESSION_SECURE_COOKIE'))->toBe('false')
+        ->and($env->get('APP_KEY'))->toBe('base64:k');
+});
+
+it('refuses --plain-http without --repair or together with --https', function (array $options) {
+    $this->artisan('census:install', $options)
+        ->expectsOutputToContain('--plain-http is used only with --repair, and never with --https.')
+        ->assertFailed();
+
+    expect(SetupLog::names())->toBe([]);
+})->with([
+    'without --repair' => [['--plain-http' => true]],
+    'with --https' => [['--repair' => true, '--plain-http' => true, '--https' => 'census-server']],
+]);
+
+it('--repair keeps a LOG_LEVEL that is not debug', function () {
+    userWithRole('admin', ['username' => 'admin']);
+    file_put_contents($this->envPath, "APP_KEY=base64:k\nDB_PASSWORD=x\nAPP_ENV=production\nAPP_DEBUG=false\nLOG_STACK=daily\nLOG_LEVEL=error\nMYSQLDUMP_PATH=C:/m\nMYSQL_PATH=C:/m2\nBACKUP_PATH=C:/b\nRESTORE_TEST_PASSWORD=r\n");
+
+    $this->artisan('census:install', ['--repair' => true])->assertSuccessful();
+
+    expect((new EnvFile($this->envPath))->get('LOG_LEVEL'))->toBe('error');
+});
+
 // --- The requirements themselves --------------------------------------
+
+it('finds a folder writable even when Windows marked it read-only (a copied folder)', function () {
+    $folder = $this->dir.'/copied-folder';
+    File::ensureDirectoryExists($folder);
+
+    if (PHP_OS_FAMILY === 'Windows') {
+        exec('attrib +R '.escapeshellarg(str_replace('/', '\\', $folder)));
+    }
+
+    $probe = new class extends InstallRequirements
+    {
+        public function check(string $path): bool
+        {
+            return $this->writable($path);
+        }
+    };
+
+    // PHP's own is_writable() says "no" on Windows for such a folder; a real file can still be made there.
+    expect($probe->check($folder))->toBeTrue()
+        ->and($probe->check($this->dir.'/no-such-folder'))->toBeFalse()
+        ->and(glob($folder.'/.census-write-test*'))->toBe([]);
+
+    if (PHP_OS_FAMILY === 'Windows') {
+        expect(is_writable($folder))->toBeFalse();
+        exec('attrib -R '.escapeshellarg(str_replace('/', '\\', $folder)));
+    }
+});
 
 it('checks PHP, the extensions, the folders and the upload limits', function () {
     $results = collect((new InstallRequirements)->results())->pluck('label');
@@ -568,6 +686,7 @@ DB_PASSWORD=x
 APP_ENV=production
 APP_DEBUG=false
 LOG_STACK=daily
+LOG_LEVEL=warning
 MYSQLDUMP_PATH=C:/m
 MYSQL_PATH=C:/m2
 BACKUP_PATH=C:/b

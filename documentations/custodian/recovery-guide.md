@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Version** | Document 1.0 · for system v1.0.0 |
-| **Date** | 2026-12-20 |
+| **Date** | 2026-12-21 |
 | **For** | Any computer technician. You do not need to know this system or write code. The custodian stays with you. |
 
 > **Not yet tried on a real PC.** The steps come from the install and restore programs and their messages. They must be proven once on a spare PC ([spare-PC test](../handover/spare-pc-test.md), line 18.1) before the hospital depends on them.
@@ -93,10 +93,11 @@ Follow [Deployment steps](../handover/deployment-steps.md), Part B (steps 10 to 
 4. **Admin and System Admin usernames:** press Enter for both. These two accounts are temporary. The restore brings the real accounts back.
 5. The two **temporary passwords**: write them down, but you will not need them after Part 5.
 6. Wait for "OK  The task ran a real backup and it worked."
+7. **HTTPS:** read the lines after "Making the HTTPS certificates...". With the same backup folder it says "OK  The hospital certificate authority was taken from the backup folder. Office PCs that trusted it before need nothing." Good: the office PCs keep working with no warning. If it says "NEW  A hospital certificate authority was made ..." instead, the copy in the backup folder (`https-ca`) was not found: every office PC must run the new `trust-certificate.bat` once (Part 8).
 
 ![install.bat requirements check, all OK](../screenshots/custodian-install-requirements-ok.png)
 
-**Check:** `http://localhost/` on the new PC shows the **Log in** page. Do not let anyone use it yet: it is empty.
+**Check:** `https://localhost/` on the new PC shows the **Log in** page with a lock. Do not let anyone use it yet: it is empty.
 
 ---
 
@@ -130,7 +131,7 @@ Follow [Deployment steps](../handover/deployment-steps.md), Part B (steps 10 to 
 ## Part 6. Check, then open the system again
 
 1. Right-click `health.bat`, **Run as administrator**. No line may say `PROBLEM`, except **Last backup**: the restored data only knows the old server's backups, so that line can be a Problem until step 7.
-2. On the new PC open `http://localhost/`. The Admin logs in with their **own old password**, the one from before the server died. The temporary passwords from Part 4 no longer work.
+2. On the new PC open `https://localhost/`. The Admin logs in with their **own old password**, the one from before the server died. The temporary passwords from Part 4 no longer work.
    - If the Admin forgot it: [Troubleshooting](troubleshooting.md), entry 7.
 3. The Admin opens **Patient Records** and looks at the last visits, then one closed month in **Reports**. The numbers must match the printed report of that month.
 4. The Admin opens **Hospital settings**. The logo and the signatures must be there.
@@ -142,7 +143,7 @@ Follow [Deployment steps](../handover/deployment-steps.md), Part B (steps 10 to 
 10. Keep the second copy from Part 2 for one month, in a locked place. Then delete it.
 11. The old server's disk holds patient data. When everything works for a week, have it wiped or destroyed. Write down who did it and when.
 
-> **HTTPS – added in step 7h:** the new server takes the hospital certificate from the backup folder, so the office PCs need nothing. If the server's name or IP address changed, run `renew-cert.bat`.
+**HTTPS.** The new server uses the hospital certificate from the backup folder, so the office PCs need nothing and show no warning. If an office PC shows "Your connection is not private", see [Troubleshooting](troubleshooting.md), entries 36 and 37. If the new server has a different name or IP address than the old one, do Part 8.
 
 | Recovery record | |
 |---|---|
@@ -170,13 +171,13 @@ The old server still works, so nothing needs to be lost.
 
 ## Part 8. The server's name or IP address changed
 
-The system works with any name or address. Only the shortcuts on the office PCs must change.
+The system works with any name or address, but the server certificate (HTTPS) holds the name and the addresses, and the shortcuts on the office PCs hold the name.
 
 1. On the server, open a Command Prompt and type `ipconfig`. Write down the **IPv4 Address**. Type `hostname` and write down the name.
-2. On one office PC open `http://<server name>/`. If it does not open, try `http://<IP address>/`.
-3. Change the desktop shortcut on **every** office PC. Change the address card beside each PC, the [Custodian card](custodian-card.md) and [Start here](start-here.md).
-4. Ask the network person to keep this IP address fixed for the server.
+2. On the server, right-click `renew-cert.bat`, **Run as administrator**. It makes a new server certificate with the new name and addresses and restarts the web server. Wait for "OK  https://localhost/ shows the login page with the new certificate". (Without it the browsers show a certificate warning, [Troubleshooting](troubleshooting.md) entry 37.)
+3. Copy the new `system\for-office-pcs` folder to the USB stick. On **every** office PC run `trust-certificate.bat` from it once (as administrator). It makes a new desktop shortcut **Patient Encoding and Reports** with the new name. (If the installation said "NEW  A hospital certificate authority was made", this step is needed on every office PC anyway.)
+4. On one office PC open the new shortcut, or `https://<server name>/`. If it does not open, try `https://<IP address>/`.
+5. Change the address card beside each PC, the [Custodian card](custodian-card.md) and [Start here](start-here.md).
+6. Ask the network person to keep this IP address fixed for the server.
 
 If the **backup PC** has a new name or address, the backups fail: see [Troubleshooting](troubleshooting.md), entry 15.
-
-> **HTTPS – added in step 7h:** after a new name or IP address, run `renew-cert.bat` on the server, or the browsers show a certificate warning.

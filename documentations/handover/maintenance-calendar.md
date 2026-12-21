@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Version** | Document 1.0 · for system v1.0.0 |
-| **Date** | 2026-12-20 |
+| **Date** | 2026-12-21 |
 | **For** | The System custodian, the Admin, the System Admin and the technician, after the handover |
 
 How to do each task is in the [Operations guide](../custodian/operations-guide.md). The custodian's own tasks are also on the one-page [Custodian card](../custodian/custodian-card.md).
@@ -48,10 +48,10 @@ The server PC and the backup PC must be **switched on day and night** for this.
 | The Admin, the Commanding Officer or a title changes | Change **Prepared by** or **Noted by** in **Hospital settings**. Closed months keep the old names. | Admin |
 | A dropdown list changes | Download the downtime template again | Admin / custodian |
 | The Windows password of the backup account changes | Run `install.bat` again and type the new password | Technician |
-| The server's name or IP address changes | [Recovery guide](../custodian/recovery-guide.md), Part 8 | Technician |
+| The server's name or IP address changes | [Recovery guide](../custodian/recovery-guide.md), Part 8 (it includes `renew-cert.bat` and `trust-certificate.bat` on the office PCs) | Technician |
+| System health warns about the **HTTPS certificate** (60 days before it ends; a yellow bar from 30 days before) | Run `renew-cert.bat` on the server. The office PCs need nothing. About every 2 years and 3 months. | Custodian or technician |
+| A new office PC, or Windows reinstalled on one | Run `trust-certificate.bat` on it once, from the `for-office-pcs` USB stick | Custodian |
 | The developer brings a new version | [Operations guide](../custodian/operations-guide.md), *Update to a new version* | Custodian with technician |
-
-> **HTTPS – added in step 7h:** a row for the certificate: System health warns 60 days before it expires, then the technician runs `renew-cert.bat`.
 
 <!-- pagebreak -->
 

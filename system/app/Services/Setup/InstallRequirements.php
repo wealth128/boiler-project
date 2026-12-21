@@ -53,7 +53,7 @@ class InstallRequirements
         foreach ([storage_path(), base_path('bootstrap/cache')] as $path) {
             $results[] = [
                 'label' => 'Folder '.basename(dirname($path)).'/'.basename($path).' is writable',
-                'ok' => is_dir($path) && is_writable($path),
+                'ok' => $this->writable($path),
                 'fix' => 'Give the Windows account that runs the server write access to this folder, then try again.',
             ];
         }
@@ -84,5 +84,11 @@ class InstallRequirements
     protected function ini(string $key): string
     {
         return (string) ini_get($key);
+    }
+
+    /** A file can really be made there (not is_writable(): see HealthChecker::canWrite). */
+    protected function writable(string $path): bool
+    {
+        return HealthChecker::canWrite($path);
     }
 }

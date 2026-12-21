@@ -2,8 +2,8 @@
 
 | | |
 |---|---|
-| **Version** | Document 1.0 · for system v1.0.0 |
-| **Date** | 2026-10-26 |
+| **Version** | Document 1.1 · for system v1.0.0 |
+| **Date** | 2026-12-21 |
 | **For** | The developer or technician who proves the install, update, restore, reboot, backup and USB steps on a spare PC before the real server |
 
 Pest cannot test `.bat` files, a real Laragon, a real restore or a real USB drive. Do this on a **spare PC or VM** with Windows. **Never use the real server, and never your own development PC** (a restore deletes the database). Print this sheet on A4 and fill in the **Result** column by hand.
@@ -34,8 +34,8 @@ Related documents: [requirements.md](requirements.md) (what to install first), [
 | **Backup folder** (for example `\\BACKUP-PC\census-backups`) | |
 | **Windows account for the backup task** (name only, never the password) | |
 | **USB drive** (make, size, letter) | |
-
-> **HTTPS – added in step 7h:** add rows "Certificate: made on this PC (yes / no)" and "Office PC trusts the certificate (yes / no)", and the HTTPS tests listed at the end of section 11.
+| **Certificate made on this PC** (yes / no, and the "Valid until" date it printed) | |
+| **Office PC trusts the certificate** (yes / no, browser and version) | |
 
 <!-- pagebreak -->
 
@@ -80,7 +80,7 @@ Use a clean Windows 10 or 11 64-bit PC or VM (a snapshot you can go back to is b
 | 1.3 | Read what the window says before the questions. | "Before you continue: MySQL must be running for the install." / "Open Laragon and click Start All". Do it, press a key. | |
 | 1.4 | Answer the install questions (root password, backup folder, usernames). | The two temporary passwords are shown once, in a table. | |
 | 1.5 | When the window asks to close Laragon (Stop All, Exit): leave Laragon open on purpose and press a key. | "Laragon is still running". Close it, press a key. | |
-| 1.6 | Read the lines after that. | `bind-address=127.0.0.1` OK, `00-census.conf` OK, both services OK and started, "OK  http://localhost:80/ shows the login page". | |
+| 1.6 | Read the lines after that. | `bind-address=127.0.0.1` OK, the certificate lines (see 1.18), `00-census.conf` OK "(https on port 443, port 80 only sends browsers on to https://)", both services OK and started, "OK  https://localhost/ shows the login page" and "OK  http://localhost:80/ jumps to https://". | |
 | 1.7 | Open `Laragon\bin\mysql\...\my.ini`. | It has `bind-address=127.0.0.1`. If the line was added, `my.ini.bak` exists. | |
 | 1.8 | Open `Laragon\etc\apache2\sites-enabled\00-census.conf`. | It points to `...\system\public`. | |
 | 1.9 | Windows **Services** app. | **CensusMySQL** and **CensusApache** are Running, Automatic (Delayed Start). Right-click, Properties, Recovery: first, second and subsequent failures say "Restart the Service". | |
@@ -88,12 +88,18 @@ Use a clean Windows 10 or 11 64-bit PC or VM (a snapshot you can go back to is b
 | 1.11 | Backup question: type the Windows account and password. | "OK  The task ran a real backup and it worked." A new `.sql` and `.zip` in the backup folder. | |
 | 1.12 | Task Scheduler. | A task **Census - Scheduler**, every 1 minute, "Run whether user is logged on or not". | |
 | 1.13 | Wait 3 minutes. Run `health.bat`. | The scheduler line (Automatic tasks (scheduler)) is OK. | |
-| 1.14 | Firewall, Inbound rules. | **Census - Web (local network only)** (allow, remote = local subnet) and **Census - Block MySQL from outside** (block, port 3306). | |
-| 1.15 | Read the end of the window. | It ends with `http://<server name>/` and the IP addresses, then "Finished." | |
+| 1.14 | Firewall, Inbound rules. | **Census - Web (local network only)** (allow, ports 80 and 443, remote = local subnet) and **Census - Block MySQL from outside** (block, port 3306). | |
+| 1.15 | Read the end of the window. | It ends with `https://<server name>/` and the IP addresses (all `https://`), the folder `...\system\for-office-pcs`, then "Finished." | |
 | 1.16 | Open `storage\logs\scripts.log` and `install.log`. | They contain **no passwords**. | |
 | 1.17 | Read the line `census:install` prints after the passwords ("Next: set up the Windows Task Scheduler task..."). | Note it: `install.bat` makes the task itself a minute later, so this line is misleading here. | |
-
-> **HTTPS – added in step 7h:** install with HTTPS: the window creates the hospital certificate and the server certificate, the addresses printed start with `https://`, the `for-office-pcs` folder exists with `trust-certificate.bat`, Apache listens on 443 and port 80 only redirects, the firewall has a 443 rule. Add one line per item here.
+| 1.18 | HTTPS: read the lines after "Making the HTTPS certificates...". | "NEW  A hospital certificate authority was made (valid 10 years)...", "OK  A new server certificate was made (there is none yet)." with "Valid until" about 825 days from today and the PC name, `localhost`, `127.0.0.1` and its IP addresses, "OK  A copy of the hospital certificate authority is in the backup folder (https-ca)...", "OK  The folder for the office PCs is ready: ...", "OK  Only Administrators and the web server can open ...\storage\app\https", "OK  This server trusts the hospital certificate." | |
+| 1.19 | `.env` (open it, do not copy it anywhere). | `APP_URL=https://<pc name in small letters>`, `SESSION_SECURE_COOKIE=true`, `LOG_LEVEL=warning`. | |
+| 1.20 | Right-click `system\storage\app\https`, Properties, Security. | Only **Administrators** and **SYSTEM** are listed (no Users, no Everyone). The folder holds `census-ca.crt`, `census-ca.key`, `server.crt`, `server.key`. | |
+| 1.21 | Open `system\for-office-pcs`. | `trust-certificate.bat`, `census-ca.crt`, `server-address.txt` (the PC name first, then the IP addresses), `find-server.ps1`, `READ-ME.txt`. **No `.key` file.** | |
+| 1.22 | Open the backup folder. | A folder `https-ca` with `census-ca.crt` and `census-ca.key`. | |
+| 1.23 | Open `00-census.conf` again. | A `<VirtualHost *:443>` with `SSLEngine on`, the two certificate files from `storage\app\https`, `SSLProtocol all -SSLv3 -TLSv1 -TLSv1.1`; a `<VirtualHost *:80>` with only the `RewriteRule` to `https://`. | |
+| 1.24 | On the spare PC, open Chrome or Edge at `https://localhost/` and at `https://<pc name>/`. | The Log in page with a lock, no warning. Click the lock: the certificate is issued by **Patient Census Hospital CA**. | |
+| 1.25 | Run `install.bat` a second time. | It says the server certificate "is still good until ... It was kept." and "The backup folder already has the copy ...". Everything still works. | |
 
 **Failure paths (do once):**
 
@@ -120,7 +126,7 @@ Use a clean Windows 10 or 11 64-bit PC or VM (a snapshot you can go back to is b
 
 | # | Do | Expect | Result |
 |---|---|---|---|
-| 3.1 | Log in at `http://localhost/` as Admin (new password at first login), encode two test visits (made-up data only). | Both visits saved. | |
+| 3.1 | Log in at `https://localhost/` as Admin (new password at first login), encode two test visits (made-up data only). | Both visits saved. | |
 | 3.2 | Admin: **Backups**, **Run backup now**, confirm. | "Backup finished: ..." Success, a `.sql` and a `.zip` in `BACKUP_PATH`, both sizes shown. | |
 | 3.3 | Check it ran as `census_app`: open `.env`. | `DB_USERNAME=census_app`. No root password was asked. | |
 | 3.4 | Stop the backup PC (or rename the shared folder), **Run backup now**. | A failed run ("Backup failed: ...") and the red bar "The last backup failed ...". Put it back. | |
@@ -181,7 +187,7 @@ Use a clean Windows 10 or 11 64-bit PC or VM (a snapshot you can go back to is b
 | # | Do | Expect | Result |
 |---|---|---|---|
 | 8.1 | Restart the PC. **Do not log in on it.** | Restarted. | |
-| 8.2 | After 3 to 5 minutes, from the office PC open `http://<server name>/`. | The login page. (Delayed start can take a few minutes.) | |
+| 8.2 | After 3 to 5 minutes, from the office PC open `https://<server name>/`. | The login page. (Delayed start can take a few minutes.) | |
 | 8.3 | Log in at the office PC, encode a visit. Then log in on the spare PC and run `health.bat`. | `health.bat` is all OK (no Problem), and the scheduler line is fresh. Laragon is **not** running (check the tray). | |
 | 8.4 | Cut the power (VM: power off), switch on, repeat 8.2 and 8.3. | Same as 8.2 and 8.3. | |
 | 8.5 | Wait until the next 02:00, or check the day after a reboot. | The backup exists (the task also works with no one logged in). | |
@@ -191,7 +197,7 @@ Use a clean Windows 10 or 11 64-bit PC or VM (a snapshot you can go back to is b
 | # | Do | Expect | Result |
 |---|---|---|---|
 | 9.1 | Task Manager, Details, right-click **mysqld.exe**, End task. (Or in an administrator Command Prompt: `taskkill /F /IM mysqld.exe`.) | Ended. | |
-| 9.2 | Wait and reload the site. | The site shows an error at first. Within about 1 to 2 minutes `mysqld.exe` is back and the Services app shows CensusMySQL Running. `http://<server name>/` works again. | |
+| 9.2 | Wait and reload the site. | The site shows an error at first. Within about 1 to 2 minutes `mysqld.exe` is back and the Services app shows CensusMySQL Running. `https://<server name>/` works again. | |
 | 9.3 | Do the same with **httpd.exe** (there are two processes: end both). | CensusApache comes back within about 1 to 2 minutes. | |
 | 9.4 | Look at the test records. | Test records are still there (a crash can lose the last seconds of work: note anything encoded just before). | |
 
@@ -201,23 +207,38 @@ Use a clean Windows 10 or 11 64-bit PC or VM (a snapshot you can go back to is b
 
 | # | Do | Expect | Result |
 |---|---|---|---|
-| 10.1 | From another PC on the same network, open `http://<server name>/`. | The login page. | |
-| 10.2 | Open `http://<server IP>/`. | The same page (the site answers for any name or IP). | |
-| 10.3 | Log in as each role, encode a visit, run a report, export PDF and Excel. | Each role sees only its own menu. The report, PDF and Excel work. | |
+| 10.1 | On the office PC, **before** `trust-certificate.bat`, open `https://<server name>/`. | Chrome and Edge: "Your connection is not private" (`NET::ERR_CERT_AUTHORITY_INVALID`). Do **not** continue. | |
+| 10.2 | Copy `for-office-pcs` to a USB stick. On the office PC double-click `trust-certificate.bat` **without** administrator. | "THIS FILE MUST BE RUN AS ADMINISTRATOR." Nothing changed. | |
+| 10.3 | Right-click it, Run as administrator. | "OK  This PC trusts the hospital certificate (Chrome and Edge).", "OK  https://<server name>/ opens with no warning.", "OK  Desktop shortcut "Patient Encoding and Reports" opens https://<server name>/". With Firefox installed also "OK  Firefox uses the same list...". | |
+| 10.4 | Close all browser windows. Open the desktop shortcut. | The Log in page with a lock, no "Not secure", in Chrome and in Edge (and Firefox after closing and opening it once). | |
+| 10.5 | Type `http://<server name>/` in the address bar. | It changes by itself to `https://<server name>/`. | |
+| 10.6 | Open `https://<server IP>/`. | The same page with a lock (the IP address is in the certificate). | |
+| 10.7 | Run `trust-certificate.bat` a second time. | The same OK lines. Still one shortcut. Nothing breaks. | |
+| 10.8 | Switch the server off (or pull the office PC's cable), run `trust-certificate.bat` again. | "NOTE  The system did not answer just now..." and the shortcut is still made. Put it back. | |
+| 10.9 | Log in as each role, encode a visit, run a report, export PDF and Excel, open Print. | Each role sees only its own menu. The report, PDF, Excel and Print work over `https://`. | |
 
-> **HTTPS – added in step 7h:** on the office PC: run `trust-certificate.bat` once (as administrator); `http://<server name>/` jumps to `https://<server name>/`; no "Not secure" warning in Chrome and Edge; the shortcut it made opens the Log in page; running it a second time is safe.
-
-## 11. Firewall: port 3306 and port 80
+## 11. Firewall: ports 3306, 80 and 443, and the certificate dates
 
 | # | Do | Expect | Result |
 |---|---|---|---|
 | 11.1 | From the office PC, in PowerShell: `Test-NetConnection <server IP> -Port 3306`. | `TcpTestSucceeded : False`. | |
-| 11.2 | `Test-NetConnection <server IP> -Port 80`. | `True`. | |
-| 11.3 | From a phone on mobile data, or a PC on another network, open the address. | Port 80 does not answer. | |
+| 11.2 | `Test-NetConnection <server IP> -Port 443`, then `-Port 80`. | Both `True`. | |
+| 11.3 | From a phone on mobile data, or a PC on another network, open the address. | Ports 80 and 443 do not answer. | |
 | 11.4 | On the server, open the site. | The system still works (it reaches MySQL on its own PC). | |
 | 11.5 | Temporarily delete the block rule only. From the office PC test 3306 again. | 3306 from the office PC still fails, because MySQL listens on `127.0.0.1` only (the second layer). Run `install.bat` to put the rule back. | |
+| 11.6 | From the office PC, in PowerShell: `Invoke-WebRequest http://<server name>/ -MaximumRedirection 0 -UseBasicParsing`. | An error that names a redirect (`301`) to `https://<server name>/`. Port 80 shows no page of its own. | |
 
-> **HTTPS – added in step 7h:** `Test-NetConnection <server IP> -Port 443` says `True`; port 80 only redirects; expiry warning: set the server date near the certificate end (or use a test certificate) and check System health "HTTPS certificate" shows a Warning, then a Problem when expired; after `renew-cert.bat` the office PCs need nothing.
+**The certificate dates (do this test last: moving the date makes backups and sign-ins act strangely; set it back at the end).** Read the "Valid until" date on **System health**, line **HTTPS certificate**. Turn off "Set the time automatically" in Windows date settings on the spare PC.
+
+| # | Do | Expect | Result |
+|---|---|---|---|
+| 11.7 | Set the spare PC's date to **70 days** before "Valid until". On the spare PC, open **System health**. | **HTTPS certificate** OK. No HTTPS bar. | |
+| 11.8 | Set the date to **50 days** before. **Check again**. | **Warning:** "The server certificate ends on <date>, in 50 days." `health.bat` shows the same line as WARNING. | |
+| 11.9 | Set the date to **20 days** before. Wait 1 minute, reload any Admin page. | A yellow bar "The HTTPS certificate ends on <date> (in 20 days). Tell IT to run renew-cert.bat on the server." with **Open System health**. | |
+| 11.10 | Set the date to **1 day after** "Valid until". On the spare PC, open `https://localhost/` and reload an Admin page. | The spare PC's own browser shows `NET::ERR_CERT_DATE_INVALID` (each PC checks the dates with **its own** clock, so the office PC with the right date still opens it). A red bar "The HTTPS certificate expired on <date>...". System health **Problem**. | |
+| 11.11 | Set the date back (turn "Set the time automatically" on again). Run `renew-cert.bat`. | "OK  A new server certificate was made (you asked for a new one).", "OK  CensusApache restarted", "OK  https://localhost/ shows the login page with the new certificate". | |
+| 11.12 | On the office PC, **without** running anything, reload the page. | The Log in page with a lock. **The office PC needed nothing.** System health: HTTPS certificate OK with the new date. The **Audit Log** has **HTTPS certificate made**. | |
+| 11.13 | Rename the spare PC (Windows Settings, About, Rename this PC), restart. Open **System health**. | **Problem:** "This server is now called <new name>, but the certificate is for ...". Run `renew-cert.bat`: OK again. Then run `trust-certificate.bat` from the new `for-office-pcs` on the office PC: the new shortcut opens `https://<new name>/` with a lock. | |
 
 <!-- pagebreak -->
 
@@ -323,8 +344,7 @@ Someone who did **not** write the documents does these, using only the documents
 | 18.3 | The custodian does the daily, weekly and monthly tasks from [../custodian/custodian-card.md](../custodian/custodian-card.md) and [../custodian/operations-guide.md](../custodian/operations-guide.md). | Done without help. Notes: | |
 | 18.4 | Cause five problems on purpose and solve them with [../custodian/troubleshooting.md](../custodian/troubleshooting.md) only (for example: stop CensusMySQL, rename the backup folder, change the backup account password, unplug the USB, stop the scheduler task). | Each solved from the document. Entries used: | |
 | 18.5 | Compare the screen text in your Fail lines with the documents. | Every label and message in the documents is the same as on screen. Differences: | |
-
-> **HTTPS – added in step 7h:** add "18.6: Follow the HTTPS part of [../custodian/recovery-guide.md](../custodian/recovery-guide.md) (a new server keeps the certificate from the backup folder, so the office PCs need nothing)".
+| 18.6 | Follow the HTTPS part of [../custodian/recovery-guide.md](../custodian/recovery-guide.md) on the second spare PC, with the **same backup folder**. | `install.bat` says "OK  The hospital certificate authority was taken from the backup folder. Office PCs that trusted it before need nothing." The office PC from section 10 opens the second spare PC (by its name or IP) **with a lock and without running anything**. | |
 
 <!-- pagebreak -->
 

@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Version** | Document 1.0 · for system v1.0.0 |
-| **Date** | 2026-12-20 |
+| **Date** | 2026-12-21 |
 | **For** | A developer who takes over the system: set up a PC, find your way in the code, release a new version |
 
 New to these tools? Start with [learning-path.md](learning-path.md). Every path below is inside `system/` unless it starts with `planning/` or `documentations/`.
@@ -65,7 +65,7 @@ Install the tools of [requirements.md, Part 2](../handover/requirements.md) firs
 
 6. Start it with `composer run dev` and open `http://127.0.0.1:8000`. Log in as `admin`. Stop it with Ctrl + C.
 
-> **HTTPS – added in step 7h:** how to try HTTPS on a development PC.
+**HTTPS on a development PC.** The development PC stays on plain `http://` with `SESSION_SECURE_COOKIE=false` in `.env` (with `true` the browser would not send the login cookie over `http://`). The certificate code is tested by Pest: `tests/Feature/Https/` makes real certificates with PHP's openssl in `storage/framework/testing`, and `TestCase` points the certificate folders there, so a test never touches a real one. To see the whole HTTPS chain (Apache on 443, `trust-certificate.bat`, the redirect), use a spare PC or a virtual machine with Laragon and `install.bat` ([../handover/spare-pc-test.md](../handover/spare-pc-test.md), sections 1, 10 and 11). Do not run `php artisan census:certificate` on the development PC: it limits `storage/app/https` to Administrators, and you would need an administrator prompt to delete it again.
 
 **If the page stays white in development:** open the browser's console (F12) and the file `public/hot`. The address in it must be `http://127.0.0.1:5173`. The security rules of the page allow that address, not the `[::1]` form, so `vite.config.ts` sets `host` to `127.0.0.1`. If the Vite server is not running, delete `public/hot`: a left-over file makes the page look for it.
 

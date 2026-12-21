@@ -6,7 +6,7 @@ rem done by the php artisan census:* commands.
 rem ---------------------------------------------------------------------
 if "%~1"=="" (
     echo This file is used by the other scripts. Do not open it.
-    echo Double-click install.bat, update.bat, restore.bat, health.bat or reset-admin-password.bat instead.
+    echo Double-click install.bat, update.bat, restore.bat, health.bat, renew-cert.bat or reset-admin-password.bat instead.
     pause >nul
     exit /b 1
 )
@@ -18,6 +18,7 @@ set "CENSUS_TASK_SCHEDULER=Census - Scheduler"
 set "CENSUS_FW_WEB=Census - Web (local network only)"
 set "CENSUS_FW_DB=Census - Block MySQL from outside"
 set "CENSUS_WEB_PORT=80"
+set "CENSUS_HTTPS_PORT=443"
 set "CENSUS_DB_PORT=3306"
 set "CENSUS_SVC_DB=CensusMySQL"
 set "CENSUS_SVC_WEB=CensusApache"
@@ -84,7 +85,7 @@ if defined CENSUS_PHP goto :phpfound
 
 echo.
 echo Laragon's php.exe was not found in the usual place ^(C:\laragon\bin\php\^).
-echo Open the folder where Laragon is installed, then bin, then php, then the php-8.3 folder.
+echo Open the folder where Laragon is installed, then bin, then php, then the newest php folder ^(php-8.4 or newer^).
 echo Copy the full path of php.exe and paste it here.
 :askphp
 set "CENSUS_PHP="

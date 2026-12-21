@@ -84,6 +84,7 @@ final class AuditActions
         'system.restored' => ['System restored from a backup', self::SYSTEM],
         'audit.pruned' => ['Old audit entries archived and removed', self::SYSTEM],
         'snapshots.rebuilt' => ['Saved report copies rebuilt', self::SYSTEM],
+        'https.certificate_created' => ['HTTPS certificate made', self::SYSTEM],
 
         'visit.deleted' => ['Visit moved to Trash', self::TRASH],
         'visit.restored' => ['Visit restored', self::TRASH],

@@ -273,6 +273,8 @@ it('runs programs only with a list of arguments and never through a shell', func
 
     expect($folders)->toBe([
         'app/Services/BackupService.php',
+        // Step 7h: icacls on the certificate folder (a fixed list; the folder comes from config/census.php).
+        'app/Services/HttpsCertificates.php',
         'app/Services/Setup/AppMaintenance.php',
         'app/Services/Setup/MysqlAdmin.php',
         'app/Services/UsbCopyService.php',

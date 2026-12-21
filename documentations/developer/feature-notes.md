@@ -2,8 +2,8 @@
 
 | | |
 |---|---|
-| **Version** | Document 1.0 · for system v1.0.0 |
-| **Date** | 2026-10-26 |
+| **Version** | Document 1.1 · for system v1.0.0 |
+| **Date** | 2026-12-21 |
 | **For** | A developer who is new to the code and wants to know, for each feature, what it does, which files do the work and which rules it enforces |
 
 How to use this document: find the feature, open the files in the list, then read the tests named at the end of the section. Every path is inside the `system/` folder unless it starts with `planning/` or `documentations/`. For the overall layout and how to set up a development PC, see `developer-guide.md`. For the order in which to read the code, see `learning-path.md`. For recipes (add a field, add a report table), see `how-to.md`. For the speed work, see `performance.md`. The database is explained in `database-guide.md` and the security rules in `security-notes.md`, both in this folder.
@@ -31,7 +31,8 @@ Rules marked *(planning)* come from `planning/project-history.md`, section 4, an
 17. [Theme](#17-theme)
 18. [Security headers](#18-security-headers)
 19. [Performance: caches and indexes](#19-performance-caches-and-indexes)
-20. [Scheduled tasks](#scheduled-tasks)
+20. [HTTPS](#20-https)
+21. [Scheduled tasks](#scheduled-tasks)
 
 <!-- pagebreak -->
 
@@ -77,8 +78,7 @@ Rules marked *(planning)* come from `planning/project-history.md`, section 4, an
 - A temporary password (`must_change_password`) sends every route except `password.choose`, `password.choose.update` and `logout` to "Choose your new password". The new password may not be the same as the temporary one.
 - A reset or change of password deletes the user's rows in `sessions` (their other logins end). This needs `SESSION_DRIVER=database`.
 - The `login_at` value in the session (shared as `auth.loginAt`) is new at every login. The warning bars use it (see Backups).
-
-> **HTTPS – added in step 7h:** `SESSION_SECURE_COOKIE=true` in `.env` (the login cookie then travels only over HTTPS); today the cookie is HttpOnly and SameSite=Lax but not `Secure`.
+- On the server `SESSION_SECURE_COOKIE=true` (written by `census:install --https=<name>`, Step 7h): the login cookie and the `XSRF-TOKEN` cookie are `Secure` and travel only over HTTPS. The login cookie is always HttpOnly and SameSite=Lax. On a development PC (plain `http://`) it stays `false`. The theme and sidebar cookies, which the browser's script sets, add `Secure` when the page is on `https:` (`use-appearance.tsx`, `components/ui/sidebar.tsx`).
 
 ---
 
@@ -408,8 +408,7 @@ Rules marked *(planning)* come from `planning/project-history.md`, section 4, an
 - Error text shown to Admin is cleaned (`BackupMonitor::scrub()`, `RedactSecretsInLogs`), so a password never reaches the screen, the log or the database.
 - MySQL login files are named `census-login-<random>.cnf`, owner-only, in the system temp folder (never under `storage/app/private`), deleted in a `finally` block, with leftovers older than 1 hour removed at the start of every run.
 - On Windows `mysqldump` gets `SystemRoot` explicitly, or it fails with "Can't create TCP/IP socket (10106)".
-
-> **HTTPS – added in step 7h:** the hospital certificate authority file is copied once into the backup folder, so a new server can reuse it; today a backup folder holds only the `.sql`, the `.zip` and the audit archives.
+- The backup folder also holds `https-ca/` (`census-ca.crt` and its key `census-ca.key`), copied once by `census:certificate` (Step 7h, see *HTTPS*) so a new server reuses the hospital certificate authority. The 30-day clean-up only deletes names that match the backup patterns, so it never touches it. Copy to USB never copies it: the key must not travel on a USB drive.
 
 ---
 
@@ -495,13 +494,13 @@ Rules marked *(planning)* come from `planning/project-history.md`, section 4, an
 **Rules it enforces**
 
 - Admin only (`view-health`).
-- The checks, in order: Database, Last backup, Backup of pictures, Backup folder, Server disk space, Automatic tasks (scheduler), Safe settings, Speed settings, Storage folders, Upload limits, PHP version, MySQL program (for restore), MySQL root password, Test restore of backups, Copy to USB, Audit log clean-up, System version.
+- The checks, in order: Database, Last backup, Backup of pictures, Backup folder, Server disk space, Automatic tasks (scheduler), Safe settings, HTTPS certificate, Speed settings, Storage folders, Upload limits, PHP version, MySQL program (for restore), MySQL root password, Test restore of backups, Copy to USB, Audit log clean-up, System version.
 - Nothing on the page shows a password, `.env` contents or connection details.
 - Problems first, then Warnings, then OK (`HealthChecker::sortBySeverity()`), a **Show** filter (`?status=`) and the shared paging. The top line counts every check, whatever the filter.
 - Free disk: Warning under 10 GB, Problem under 2 GB. Scheduler Problem when its heartbeat is older than 5 minutes (`census.scheduler_stale_minutes`). A fresh server shows a Warning for "Audit log clean-up" until its first run at 04:30. "Speed settings" is a Warning for OPcache off, missing config, route or event caches or a debug log level, and a Problem if `public/hot` exists.
 - "MySQL root password" tries one root login with an empty password and stores nothing; if it gets in, it is a Problem.
-
-> **HTTPS – added in step 7h:** a new check "HTTPS certificate" (OK, Warning 60 days before expiry, Problem when expired or the name or IP no longer matches), and a yellow Admin bar 30 days before expiry.
+- "HTTPS certificate" (`HttpsCertificates::health()`, Step 7h). **Warning:** from 60 days before the server certificate ends (`WARN_DAYS`); one of the server's current IPv4 addresses is not in it; `SESSION_SECURE_COOKIE` is off; or there is no certificate and nothing says HTTPS is on (a development PC). **Problem:** it ended; the computer name is not in it; none of the current addresses is; the CA in the folder did not sign it; the file is damaged; or `APP_URL` is `https://` (or the cookie is Secure) but the file is missing. The Admin bar (`HttpsCertificates::alert()` through `AdminAlerts`) is yellow from 30 days before (`BAR_DAYS`) and red once it ended. It carries `link: 'health'`: the bar links to System health and also shows on the Backups page.
+- Folder checks ("Storage folders", "Backup folder") write and remove a small file (`HealthChecker::canWrite()`), because PHP's `is_writable()` says "no" on Windows for a folder that only carries the read-only mark (a copied folder). `InstallRequirements` uses the same test.
 
 ---
 
@@ -533,7 +532,8 @@ Rules marked *(planning)* come from `planning/project-history.md`, section 4, an
 
 | File | What it does |
 |---|---|
-| `install.bat` | Checks the PC (`check-requirements.ps1`), runs `census:install` (or `--repair` on an installed system), registers MySQL and Apache as the Windows services `CensusMySQL` and `CensusApache` (delayed automatic start, restart after a crash), writes the Apache site file, creates the scheduler task, runs one real backup through it, adds the firewall rules |
+| `install.bat` | Checks the PC (`check-requirements.ps1`, ports 80 and 443), clears the read-only mark on `storage` and `bootstrap\cache`, runs `census:install --https=%COMPUTERNAME%` (or with `--repair` on an installed system), makes the certificates (`census:certificate`) and trusts the CA on the server (`certutil -addstore Root`), registers MySQL and Apache as the Windows services `CensusMySQL` and `CensusApache` (delayed automatic start, restart after a crash), writes and checks the Apache site file (`write-vhost.ps1`: HTTPS on 443, port 80 only redirects), restarts Apache, checks `https://localhost/` and the redirect from `http://`, creates the scheduler task, runs one real backup through it, adds the firewall rules (80 and 443 for the local subnet, 3306 blocked) |
+| `renew-cert.bat` | Runs `census:certificate --renew` (a new server certificate from the same CA), restarts `CensusApache`, checks `https://localhost/`. The office PCs need nothing |
 | `update.bat` | Runs `census:update` |
 | `restore.bat` | Lists the backups in `BACKUP_PATH` (newest first), asks which one, runs `census:restore` |
 | `health.bat` | Runs `census:health` |
@@ -551,8 +551,9 @@ Names and numbers live in one place, `_common.bat` (`:names`): task "Census - Sc
 - Never click Start All in Laragon on the server: the services own MySQL and Apache.
 - `.bat` and `.ps1` files keep Windows line endings (`.gitattributes`).
 - Nothing here has run on a real Laragon server yet: use `documentations/handover/spare-pc-test.md`.
-
-> **HTTPS – added in step 7h:** web port 443 (the constant `CENSUS_WEB_PORT` is 80 today), a certificate step in `install.bat`, and the new files `renew-cert.bat` and `trust-certificate.bat` (the latter for office PCs).
+- Ports: `CENSUS_WEB_PORT=80` (only redirects to `https://`) and `CENSUS_HTTPS_PORT=443` (the system), both in `_common.bat` (`:names`). The firewall rule "Census - Web (local network only)" opens both.
+- `scripts/windows/office-pc/` holds the templates for the office PCs (`trust-certificate.bat`, `find-server.ps1`, `READ-ME.txt`). `census:certificate` copies them, with Windows line endings, into `for-office-pcs/` next to the CA's `.crt` and `server-address.txt` (see *HTTPS*).
+- The certificate step runs **before** `install.bat` asks to close Laragon: MySQL must still run, because `census:certificate` writes an audit entry (it still finishes, with a warning, when the database is down).
 
 ---
 
@@ -599,8 +600,7 @@ Names and numbers live in one place, `_common.bat` (`:names`): task "Census - Sc
 - A response that sets its own stricter policy (the logo and signature pictures) keeps it.
 - While `npm run dev` runs (`public/hot` exists) the Vite server is added to the policy, never when `APP_ENV=production`.
 - `Strict-Transport-Security: max-age=31536000` (this host only, no subdomains, no preload) is sent only when `$request->isSecure()`.
-
-> **HTTPS – added in step 7h:** HSTS will start to be sent when the site is served over HTTPS (the code is ready); switch to HTTPS only after it works on every office PC, because browsers remember the rule.
+- Since Step 7h the server runs on HTTPS, so HSTS is sent on every page. A browser remembers it for a year: once a PC opened `https://census-server/`, it will not use plain `http://` for that name for a year. HTTPS therefore stays on; turning it off would lock those PCs out until the year passes.
 
 ---
 
@@ -624,6 +624,36 @@ Names and numbers live in one place, `_common.bat` (`:names`): task "Census - Sc
 | Measuring tools | `scripts/perf/`, `database/seeders/PerformanceSeeder.php` | The seeder refuses any database whose name does not end in `_test` |
 
 Tests: `tests/Feature/Performance/` (`QueryCountTest`, `SameResultsTest`, `SharedPropsCacheTest`, `ExportSpeedTest`, `PurgedActionsTest`), `tests/Feature/Reports/WindowCountEquivalenceTest.php`.
+
+---
+
+## 20. HTTPS
+
+**What it does.** The system runs over `https://` on the hospital network with no IT and no internet (Step 7h, decided 2026-10-26). A private "hospital certificate authority" (CA) signs the server certificate. Each office PC trusts the CA once; a new server certificate then needs nothing on the office PCs. Apache serves port 443 directly (no proxy), so Laravel sees the request as secure (`$request->isSecure()`) and builds every URL and redirect from the request: `https://` with whatever name or IP the browser used. Nothing forces the scheme.
+
+| Part | Where |
+|---|---|
+| Make the CA and the server certificate | `app/Services/HttpsCertificates.php` (PHP's openssl extension, a temporary openssl.cnf per run), `app/Console/Commands/CertificateCommand.php` (`census:certificate`, `--renew`) |
+| Turn HTTPS on in `.env` | `census:install --https=<name>` (`APP_URL=https://<name>`, `SESSION_SECURE_COOKIE=true`; also with `--repair`) |
+| Health line and Admin bar | `HttpsCertificates::health()`, `::alert()`; `HealthChecker::https()`; `AdminAlerts`; `resources/js/components/shared/backup-alerts.tsx` |
+| Apache | `scripts/windows/write-vhost.ps1` (site file `00-census.conf`), `_services.bat` |
+| Office PCs | `scripts/windows/office-pc/` → `for-office-pcs/` |
+| Settings | `config/census.php` (`https.folder`, `office_folder`, `office_templates`, `extra_names` from `HTTPS_EXTRA_NAMES`) |
+| Tests | `tests/Feature/Https/` (`CertificateCommandTest`, `HttpsHealthTest`, `HttpsRequestsTest`), `tests/Support/HttpsFakes.php`; `tests/Feature/Commands/InstallCommandTest.php` (`--https`) |
+
+**Rules it enforces**
+
+- The CA: RSA 3072, SHA-256, 10 years (`CA_DAYS`), `CA:TRUE, pathlen:0`, may only sign certificates. Name "Patient Census Hospital CA".
+- The server certificate: RSA 2048, SHA-256, 825 days (`SERVER_DAYS`) but never past the day before the CA ends (`serverDays()`), `CA:FALSE`, server use only, a random serial. Names: the computer name (small letters), Windows' short name `%COMPUTERNAME%` when it differs (names over 15 characters; `install.bat` prints the address with it), its full network name when Windows has one, `HTTPS_EXTRA_NAMES`, `localhost`; addresses: `127.0.0.1` and the PC's IPv4 addresses (not 169.254.x). Invalid names are skipped.
+- `census:certificate` keeps the CA in `storage/app/https`; if it is missing it takes the copy from `BACKUP_PATH/https-ca`; only then does it make a new one. A CA with less than a month left is replaced. It makes a server certificate when there is none, it ends within 60 days, it was not signed by the CA, or a wanted name or address is missing; always with `--renew`. Audit entry `https.certificate_created` (names, addresses, end date, why; never a key).
+- The CA goes to `BACKUP_PATH/https-ca` once. A working, **different** CA already there is never replaced (the office PCs may trust it); a damaged or ended copy is.
+- The folder is limited **before** any key is written (and the command stops, writing no key, when that fails), so a key is never readable by other users, even after a failed run. If Apache cannot be switched to HTTPS, `_services.bat` runs `census:install --repair --plain-http` (`SESSION_SECURE_COOKIE=false`, `APP_URL` back to `http://`) so the old site still lets people log in.
+- Files are written to `<name>.new` first and then renamed. On Windows the folder is limited with `icacls` to Administrators (`S-1-5-32-544`) and SYSTEM (`S-1-5-18`), the web server's account; elsewhere `chmod 700/600`.
+- No key ever goes to the screen, a log, the audit log, the picture zip (`storage/app/private`), `public/`, `for-office-pcs/` or git (`storage/app/.gitignore`, `/for-office-pcs` in `.gitignore`).
+- Apache: `SSLProtocol all -SSLv3 -TLSv1 -TLSv1.1` (TLS 1.2 and 1.3), the Mozilla "intermediate" ECDHE/DHE GCM and ChaCha20 ciphers, no session tickets. Port 80 only answers with a 301 to `https://` (any other request: 403). `write-vhost.ps1` checks the file with `httpd -t`, drops its own `Listen 443` when Laragon's settings already listen there, and puts the old file back when Apache refuses it.
+- The theme and sidebar cookies are `Secure` on `https:` pages. HSTS: see *Security headers*.
+
+**Tests worth knowing.** openssl signs with the real clock, so a test cannot make a certificate "in the future" with `travelTo`. Tests that need an old or short-lived certificate make one with `HttpsTestFolders::shortLivedCa()` / `serverCertificate()`. Health and bar tests move the clock **after** the certificate was made. Laravel's `travelTo` freezes the time, so "60 days before" is exactly 60 whole days.
 
 ---
 
