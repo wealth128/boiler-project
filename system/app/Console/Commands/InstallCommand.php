@@ -63,7 +63,8 @@ class InstallCommand extends Command
     protected $signature = 'census:install
                             {--repair : Re-check the server and fix missing .env keys on an installed system}
                             {--force : Install over a system that is already there (asks you to type INSTALL OVER)}
-                            {--https= : Turn on HTTPS for this server name (install.bat passes the computer name)}';
+                            {--https= : Turn on HTTPS for this server name (install.bat passes the computer name)}
+                            {--plain-http : With --repair: turn HTTPS off again in .env (install.bat, when Apache could not serve HTTPS)}';
 
     /** True once INSTALL OVER was typed in this run. */
     private bool $overConfirmed = false;
@@ -94,6 +95,14 @@ class InstallCommand extends Command
             return self::FAILURE;
         }
 
+        $plainHttp = (bool) $this->option('plain-http');
+
+        if ($plainHttp && ($httpsHost !== null || ! $repair)) {
+            $this->error('--plain-http is used only with --repair, and never with --https.');
+
+            return self::FAILURE;
+        }
+
         // A live system is there when the users exist OR .env already has an
         // application key. The key alone is enough: with the database down the
         // users cannot be counted, and that must never make a live server look new.
@@ -119,7 +128,7 @@ class InstallCommand extends Command
             }
 
             $result = $repair
-                ? $this->repair($maintenance, $httpsHost)
+                ? $this->repair($maintenance, $httpsHost, $plainHttp)
                 : $this->install($mysql, $maintenance, $audit, $httpsHost);
         } catch (Throwable $e) {
             $message = $this->scrub($e->getMessage());
@@ -394,7 +403,7 @@ class InstallCommand extends Command
 
     // --- Repair ----------------------------------------------------------
 
-    private function repair(AppMaintenance $maintenance, ?string $httpsHost): int
+    private function repair(AppMaintenance $maintenance, ?string $httpsHost, bool $plainHttp = false): int
     {
         $env = new EnvFile((string) config('census.paths.env'));
 
@@ -424,6 +433,16 @@ class InstallCommand extends Command
             $this->setHttps($env, $httpsHost);
             $fixed[] = 'APP_URL';
             $fixed[] = 'SESSION_SECURE_COOKIE';
+        }
+
+        // install.bat could not switch Apache to HTTPS: with a Secure-only login cookie on
+        // plain http:// nobody could log in, so the cookie goes back to plain HTTP until it works.
+        if ($plainHttp && ($env->get('SESSION_SECURE_COOKIE') !== 'false' || str_starts_with((string) $env->get('APP_URL'), 'https://'))) {
+            $env->set('SESSION_SECURE_COOKIE', 'false');
+            $env->set('APP_URL', (string) preg_replace('#^https://#i', 'http://', (string) $env->get('APP_URL')));
+            $fixed[] = 'APP_URL';
+            $fixed[] = 'SESSION_SECURE_COOKIE';
+            $this->warn('HTTPS is off again: APP_URL=http://... and SESSION_SECURE_COOKIE=false, so people can log in over http:// until install.bat succeeds.');
         }
 
         if (! $env->filled('MYSQLDUMP_PATH')) {

@@ -455,6 +455,32 @@ it('--repair --https turns HTTPS on for a server installed before it, and LOG_LE
         ->assertSuccessful();
 });
 
+it('--repair --plain-http turns HTTPS off again so people can log in over http (install.bat, when Apache could not serve HTTPS)', function () {
+    userWithRole('admin', ['username' => 'admin']);
+    file_put_contents($this->envPath, "APP_URL=https://census-server\nAPP_KEY=base64:k\nDB_PASSWORD=x\nAPP_ENV=production\nAPP_DEBUG=false\nLOG_STACK=daily\nLOG_LEVEL=warning\nSESSION_SECURE_COOKIE=true\nMYSQLDUMP_PATH=C:/m\nMYSQL_PATH=C:/m2\nBACKUP_PATH=C:/b\nRESTORE_TEST_PASSWORD=r\n");
+
+    $this->artisan('census:install', ['--repair' => true, '--plain-http' => true])
+        ->expectsOutputToContain('HTTPS is off again')
+        ->assertSuccessful();
+
+    $env = new EnvFile($this->envPath);
+
+    expect($env->get('APP_URL'))->toBe('http://census-server')
+        ->and($env->get('SESSION_SECURE_COOKIE'))->toBe('false')
+        ->and($env->get('APP_KEY'))->toBe('base64:k');
+});
+
+it('refuses --plain-http without --repair or together with --https', function (array $options) {
+    $this->artisan('census:install', $options)
+        ->expectsOutputToContain('--plain-http is used only with --repair, and never with --https.')
+        ->assertFailed();
+
+    expect(SetupLog::names())->toBe([]);
+})->with([
+    'without --repair' => [['--plain-http' => true]],
+    'with --https' => [['--repair' => true, '--plain-http' => true, '--https' => 'census-server']],
+]);
+
 it('--repair keeps a LOG_LEVEL that is not debug', function () {
     userWithRole('admin', ['username' => 'admin']);
     file_put_contents($this->envPath, "APP_KEY=base64:k\nDB_PASSWORD=x\nAPP_ENV=production\nAPP_DEBUG=false\nLOG_STACK=daily\nLOG_LEVEL=error\nMYSQLDUMP_PATH=C:/m\nMYSQL_PATH=C:/m2\nBACKUP_PATH=C:/b\nRESTORE_TEST_PASSWORD=r\n");

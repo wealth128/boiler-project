@@ -899,7 +899,7 @@ The system is opened with `https://`. The browser checks the server's certificat
 2. On the server, run `health.bat` and read **HTTPS certificate**.
 
 **Fix:**
-1. On the server, right-click `renew-cert.bat`, **Run as administrator**. Wait for "OK  https://localhost/ shows the login page with the new certificate". The office PCs need nothing.
+1. On the server PC, open `C:\census\system\scripts\windows\`, right-click `renew-cert.bat`, **Run as administrator**, **Yes**. Wait about a minute for "OK  https://localhost/ shows the login page with the new certificate", then press any key. The office PCs need nothing.
 2. One PC with a wrong date: set the right date and time on that PC (**(Technician)** if its clock battery is dead, replace it).
 3. Open **System health**: **HTTPS certificate** is OK again and the bar is gone.
 

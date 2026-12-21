@@ -14,6 +14,12 @@ class FakeHttpsCertificates extends HttpsCertificates
 {
     public string $host = 'CENSUS-SERVER';
 
+    /** %COMPUTERNAME%: the same as the host name unless a test sets a long name. */
+    public ?string $windows = null;
+
+    /** Did a key file already exist when the folder rights were set? */
+    public bool $keyExistedWhenProtected = false;
+
     public ?string $full = null;
 
     /** @var list<string> */
@@ -26,6 +32,11 @@ class FakeHttpsCertificates extends HttpsCertificates
     protected function hostName(): string
     {
         return $this->host;
+    }
+
+    protected function windowsName(): string
+    {
+        return $this->windows ?? $this->host;
     }
 
     protected function fullName(): ?string
@@ -41,6 +52,8 @@ class FakeHttpsCertificates extends HttpsCertificates
     protected function restrictToAdministrators(string $folder): bool
     {
         $this->protectCalls++;
+        $this->keyExistedWhenProtected = $this->keyExistedWhenProtected
+            || is_file($folder.'/'.self::CA_KEY) || is_file($folder.'/'.self::SERVER_KEY);
 
         return $this->protectOk;
     }

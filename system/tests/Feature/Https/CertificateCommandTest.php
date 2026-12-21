@@ -229,13 +229,31 @@ it('fills the for-office-pcs folder: trust-certificate.bat, the authority certif
     }
 });
 
-it('limits the certificate folder to Administrators and warns when that fails', function () {
+it('limits the certificate folder to Administrators BEFORE any key is written', function () {
     certificateRun();
-    expect($this->pc->protectCalls)->toBe(1);
 
+    expect($this->pc->protectCalls)->toBe(1)
+        ->and($this->pc->keyExistedWhenProtected)->toBeFalse()
+        ->and(is_file($this->certs.'/census-ca.key'))->toBeTrue();
+});
+
+it('writes no key at all when the folder cannot be limited to Administrators', function () {
     $this->pc->protectOk = false;
 
-    expect(certificateRun())->toContain('could not be limited to Administrators');
+    expect(Artisan::call('census:certificate'))->toBe(1)
+        ->and(Artisan::output())->toContain('could not be limited to Administrators, so no key was written. Run this as administrator')
+        ->and(glob($this->certs.'/*.key'))->toBe([]);
+});
+
+it('puts the short Windows computer name in the certificate too, when it differs (names over 15 characters)', function () {
+    // install.bat prints https://%COMPUTERNAME%/; gethostname() gives the full name.
+    $this->pc->host = 'census-server-main';
+    $this->pc->windows = 'CENSUS-SERVER-M';
+
+    certificateRun();
+
+    expect($this->pc->inspect()['names'])->toBe(['census-server-main', 'census-server-m', 'localhost'])
+        ->and(file_get_contents($this->office.'/server-address.txt'))->toStartWith("census-server-main\r\ncensus-server-m\r\n");
 });
 
 it('keeps the keys outside the web folder, the picture backup and git', function () {

@@ -7,6 +7,7 @@ use App\Services\AdminAlerts;
 use App\Services\AuditLogger;
 use App\Services\HttpsCertificates;
 use Illuminate\Console\Command;
+use Illuminate\Support\Facades\File;
 use Throwable;
 
 /**
@@ -23,7 +24,8 @@ use Throwable;
  *    address changed, or always with --renew. Office PCs need nothing for it.
  * 3. A copy of the CA in the backup folder, once.
  * 4. The for-office-pcs folder (trust-certificate.bat and the CA's .crt).
- * 5. Only Administrators and SYSTEM can open the certificate folder.
+ * Before any of it, the certificate folder is limited to Administrators and
+ * SYSTEM, so a key is never readable by other users, even after a failure.
  *
  * Writes the audit entry "https.certificate_created" when it made a server
  * certificate. Never shows or logs a private key.
@@ -46,6 +48,25 @@ class CertificateCommand extends Command
         }
 
         $backupFolder = rtrim((string) config('census.backup.path'), '\\/');
+
+        // Limit the folder to Administrators and SYSTEM BEFORE any key is written,
+        // so a key is never readable by other users, even if a later step fails.
+        // New files in the folder take over these rights.
+        try {
+            File::ensureDirectoryExists($https->folder());
+        } catch (Throwable $e) {
+            $this->error('Stopped: '.$e->getMessage());
+
+            return self::FAILURE;
+        }
+
+        $protected = $https->protectFolder();
+
+        if (! $protected) {
+            $this->error('Stopped: the rights on '.$https->folder().' could not be limited to Administrators, so no key was written. Run this as administrator (install.bat and renew-cert.bat do).');
+
+            return self::FAILURE;
+        }
 
         try {
             $ca = $https->ensureCa($backupFolder);
@@ -83,11 +104,7 @@ class CertificateCommand extends Command
             return self::FAILURE;
         }
 
-        if ($https->protectFolder()) {
-            $this->info('OK  Only Administrators and the web server can open '.$https->folder());
-        } else {
-            $this->warn('WARNING  The rights on '.$https->folder().' could not be limited to Administrators. It holds the private keys: tell IT.');
-        }
+        $this->info('OK  Only Administrators and the web server can open '.$https->folder());
 
         // The yellow bar about an ending certificate goes away at once (the bars are
         // remembered in the database cache; if MySQL is down they expire within a minute).

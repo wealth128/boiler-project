@@ -204,6 +204,7 @@ if "!VHOST!"=="1" (
     echo  To see it again, open a Command Prompt and run:
     echo      "!HTTPD!" -t -f "!HTTPDCONF!"
     call "!COMMON!" :log "site file FAILED, old one kept"
+    call :httpoff
     set "SVC_RC=1"
     goto :install_end
 )
@@ -287,6 +288,7 @@ if errorlevel 1 (
             echo  The old site file was put back and Apache runs with it. HTTPS is NOT on yet.
         )
         call "!COMMON!" :log "apache did not start with the new site file; old one put back"
+        call :httpoff
     )
 ) else (
     echo  OK  %CENSUS_SVC_WEB% started with the HTTPS site
@@ -332,6 +334,20 @@ echo  ----------------------------------------------------------------------
 
 :install_end
 endlocal & set "SVC_RC=%SVC_RC%"
+exit /b 0
+
+rem ---- :httpoff  HTTPS could not be switched on: plain http must still let people log in ----
+rem census:install wrote SESSION_SECURE_COOKIE=true before this. With the old http site that
+rem cookie would never be sent, so nobody could log in. Turn it back off until install.bat works.
+:httpoff
+echo  Turning the HTTPS settings in .env off again, so people can log in over http:// for now...
+"%CENSUS_PHP%" artisan census:install --repair --plain-http
+if errorlevel 1 (
+    echo  That did not work either. Tell IT: set SESSION_SECURE_COOKIE=false in .env, then run php artisan optimize.
+) else (
+    echo  Done. Fix the problem above, then run install.bat again to switch HTTPS on.
+)
+call "%~dp0_common.bat" :log "https settings turned off again (code !errorlevel!)"
 exit /b 0
 
 rem =====================================================================

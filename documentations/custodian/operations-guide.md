@@ -567,12 +567,17 @@ Running it again is safe. If the window says "NOTE  The system did not answer ju
 
 ### Renewing the server certificate (`renew-cert.bat`)
 
+**You do not need to do anything for about 2 years** (the server certificate lasts 825 days, about 2 years and 3 months). There is no button for it in the system: it is a double-click file on the server PC.
+
 **When:** System health shows a Warning on **HTTPS certificate** 60 days before the server certificate ends ("The server certificate ends on 25-Mar-2029, in 60 days."). From 30 days before, the Admin also sees a yellow bar. Once it has ended the bar is red and the browsers show a warning instead of the Log in page. Also after the server's **computer name or IP address changed** (System health then shows a Problem: "This server is now called ..." or "The certificate does not have this server's address ...").
 
-1. On the server PC, right-click `renew-cert.bat`. Choose **Run as administrator**. Click **Yes**.
-2. It says "OK  A new server certificate was made (you asked for a new one)." with the end date and the names, then "OK  CensusApache restarted" and "OK  https://localhost/ shows the login page with the new certificate".
-3. **The office PCs need nothing**: they trust the hospital certificate, and that stays the same.
-4. Open **System health**: **HTTPS certificate** is OK again. The yellow bar goes away at once.
+1. On the **server PC**, open the folder `C:\census\system\scripts\windows\` (the folder of the other double-click files).
+2. Right-click `renew-cert.bat`. Choose **Run as administrator**. Click **Yes**.
+3. Wait about a minute. It says "OK  A new server certificate was made (you asked for a new one)." with the end date and the names, then "OK  CensusApache restarted" and "OK  https://localhost/ shows the login page with the new certificate". At the end it says "Finished." and "Press any key to close...". Press any key.
+4. **The office PCs need nothing**: they trust the hospital certificate, and that stays the same.
+5. Open **System health**: **HTTPS certificate** is OK again. The yellow bar goes away at once.
+
+If the window says "Something needs attention", take a photo of the screen and see [Troubleshooting](troubleshooting.md), entry 38.
 
 After a **new computer name**, the desktop shortcuts on the office PCs still point to the old name. Run `trust-certificate.bat` from the new `for-office-pcs` folder on each office PC once: it makes a new shortcut.
 

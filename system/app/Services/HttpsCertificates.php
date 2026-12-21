@@ -426,7 +426,7 @@ class HttpsCertificates
     public function wantedNames(): array
     {
         $extra = array_map('trim', explode(',', strtolower((string) config('census.https.extra_names'))));
-        $names = [$this->computerName(), (string) $this->fullName(), ...$extra, 'localhost'];
+        $names = [$this->computerName(), strtolower(trim($this->windowsName())), (string) $this->fullName(), ...$extra, 'localhost'];
 
         return array_values(array_unique(array_filter($names, fn (string $name): bool => self::validName($name))));
     }
@@ -701,6 +701,16 @@ class HttpsCertificates
     protected function hostName(): string
     {
         return (string) gethostname();
+    }
+
+    /**
+     * Windows' short computer name (%COMPUTERNAME%, at most 15 characters).
+     * install.bat prints the address with it, and for a longer computer name it
+     * differs from gethostname(), so the certificate carries both.
+     */
+    protected function windowsName(): string
+    {
+        return (string) getenv('COMPUTERNAME');
     }
 
     /**

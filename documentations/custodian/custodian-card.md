@@ -25,7 +25,7 @@
 | **Red:** "Audit log clean-up failed: ..." | Check the backup PC is on and has free space. It tries again at 04:30. **Then call IT** if red after 2 nights. |
 | **Yellow:** "The weekly USB copy is overdue ..." | Do the weekly job above. **Then call IT** if it says "No USB drive found". |
 | **Yellow:** "The monthly test restore is overdue ..." | **Backups** > **Run test restore now**. **Then call IT** if it fails. |
-| **Yellow** or **red:** "The HTTPS certificate ends on ..." / "... expired ..." | On the server PC run `renew-cert.bat` (as administrator). The office PCs need nothing. |
+| **Yellow** or **red:** "The HTTPS certificate ends on ..." / "... expired ..." | On the server PC, in `system\scripts\windows`, right-click `renew-cert.bat` > **Run as administrator**. Wait for "Finished.". The office PCs need nothing. |
 | An office PC says **"Not secure"** or **"Your connection is not private"** | On that PC run `trust-certificate.bat` from the `for-office-pcs` USB stick (as administrator). Never click "Advanced" > "Continue". **Then call IT** if every PC says it. |
 | **System health** shows a **Problem**, or no office PC can open the system | Run `health.bat` on the server PC (as administrator). Read "What to do". Photograph it. **Then call IT** at once. |
 
