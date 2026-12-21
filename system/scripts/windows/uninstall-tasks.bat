@@ -40,7 +40,7 @@ if not "%SVC_RC%"=="0" set "RC=1"
 call :fw "%CENSUS_FW_WEB%"
 call :fw "%CENSUS_FW_DB%"
 echo.
-echo The Apache site file and the my.ini copy were left in place. They do no harm.
+echo The Apache site file, the my.ini copy and the HTTPS certificates were left in place. They do no harm.
 call "%~dp0_common.bat" :log "tasks, services and firewall rules removed, code %RC%"
 goto :done
 

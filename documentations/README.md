@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Version** | Document 1.0 · for system v1.0.0 |
-| **Date** | 2026-12-20 |
+| **Date** | 2026-12-21 |
 | **For** | Everyone. Find your row, open that document. |
 
 ## Which document do I need?
@@ -57,31 +57,8 @@
 | What | Who | When |
 |---|---|---|
 | The screenshots (list below). Until then a page shows the name of the picture. | Developer | Before the handover |
-| The HTTPS parts (list below) | Developer | Step 7h |
-| The Recovery guide and the deployment steps, tried on a real spare PC ([spare-pc-test.md](handover/spare-pc-test.md)) | Developer or technician | Before go-live |
+| The Recovery guide and the deployment steps, tried on a real spare PC ([spare-pc-test.md](handover/spare-pc-test.md)), with HTTPS (sections 1, 10, 11 and 18.6: the certificates, `trust-certificate.bat` on an office PC, the redirect, the date test) | Developer or technician | Before go-live |
 | One real encoder and one real custodian do their tasks with only these documents | Encoder, custodian | Before go-live |
-
-## Waiting for 7h
-
-The system has no HTTPS yet. Every place that changes has a box that starts with "HTTPS – added in step 7h". Step 7h fills them in and removes them from this list.
-
-| Document | Section with a box |
-|---|---|
-| [user-manual.md](users/user-manual.md) (6) | Before you start; 1.2, 2.2, 3.2 and 4.2 The three basics; 2.14 System health |
-| [custodian-card.md](custodian/custodian-card.md) (1) | When you see red or yellow, do this |
-| [operations-guide.md](custodian/operations-guide.md) (7) | The double-click files; install.bat; What runs by itself; First install; Backups; Moving to a new server; Security settings |
-| [troubleshooting.md](custodian/troubleshooting.md) (3) | How to use this document; entry 2; System health: every check |
-| [recovery-guide.md](custodian/recovery-guide.md) (2) | Parts 6 and 8 |
-| [requirements.md](handover/requirements.md) (5) | Minimum PC; What to install; The handover USB; Where the backups go; What `install.bat` checks |
-| [deployment-steps.md](handover/deployment-steps.md) (6) | Top of the page; Part B; Part C (two); Part F; Rollback |
-| [spare-pc-test.md](handover/spare-pc-test.md) (5) | Tester and PC; tests 1, 10, 11 and 18 |
-| [acceptance-form.md](handover/acceptance-form.md) (1) | 5. What was handed over |
-| [maintenance-calendar.md](handover/maintenance-calendar.md) (1) | When something changes |
-| [developer-guide.md](developer/developer-guide.md) (1) | 2. Set up a new development PC |
-| [feature-notes.md](developer/feature-notes.md) (5) | 1 Login; 11 Backups; 14 System health; 16 Windows scripts; 18 Security headers |
-| [learning-path.md](developer/learning-path.md) (1) | Under the table |
-| [performance.md](developer/performance.md) (1) | 3. What keeps it fast |
-| [security-notes.md](developer/security-notes.md) (1) | 1. What we protect |
 
 ## Screenshots to take
 
@@ -145,6 +122,8 @@ No role or theme. Crop to the window.
 | `custodian-health-bat.png` | `health.bat`: the list of checks, all OK |
 | `custodian-services-app.png` | Services: CensusMySQL and CensusApache running |
 | `custodian-task-scheduler.png` | Task Scheduler: the task Census - Scheduler |
+| `custodian-https-lock.png` | The Log in page in Chrome on an office PC, over `https://`: the lock next to the address, no "Not secure" (keep the address bar) |
+| `custodian-trust-certificate.png` | `trust-certificate.bat` on an office PC: the three OK lines |
 
 ## Accuracy check
 
@@ -157,12 +136,12 @@ Done on 2026-12-20 by comparing the documents with the code by script, then look
 | The 60 addresses (routes) | All covered by at least one document |
 | The 10 menu items | All covered, spelled the same |
 | The 12 permissions | Covered in [feature-notes.md](developer/feature-notes.md), section 2 |
-| The 9 commands and the files in `scripts\windows` | All covered |
-| The 17 checks of System health | All covered, spelled the same |
+| The 10 commands and the files in `scripts\windows` (with `census:certificate`, `renew-cert.bat` and `office-pc\trust-certificate.bat`, 2026-12-21) | All covered |
+| The 18 checks of System health (with **HTTPS certificate**, 2026-12-21) | All covered, spelled the same |
 | Button names | All covered, spelled the same |
 | Messages quoted in the documents | All found in the code. Names, dates and numbers in them are examples. |
 | Messages of the system that no document explains | Two small ones: "Only items in Trash can be deleted permanently." and "This item is not in Trash." They only show when two people change the same item at once. |
 
-**In the system, but not described word for word:** the 62 action names in the Audit Log (for example "Visit edited"). The manual describes the groups; the names explain themselves.
+**In the system, but not described word for word:** the 63 action names in the Audit Log (for example "Visit edited"). The manual describes the groups; the names explain themselves.
 
 **Not checked by this comparison:** whether a person can follow the steps. That is proven by the spare PC test and by a real encoder and custodian (see *Not finished yet*).

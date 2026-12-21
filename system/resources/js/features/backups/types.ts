@@ -68,4 +68,6 @@ export type BackupRuns = Paged<BackupRunRow>;
 export type BackupAlert = {
     level: 'error' | 'warning';
     message: string;
+    /** 'health': the bar is about the HTTPS certificate and links to System health. */
+    link?: 'health';
 };

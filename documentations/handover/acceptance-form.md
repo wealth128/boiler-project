@@ -2,8 +2,8 @@
 
 | | |
 |---|---|
-| **Version** | Document 1.0 · for system v1.0.0 |
-| **Date** | 2026-10-26 |
+| **Version** | Document 1.1 · for system v1.0.0 |
+| **Date** | 2026-12-21 |
 | **For** | The Admin office head, the Commanding Officer (CO) and the developer. Print on A4, fill in by hand, sign on the last page. |
 
 How to use this form: the developer fills in sections 1, 4 and 5 at the handover, the Admin office head fills in sections 2 and 3 after the parallel run and the training, and everybody signs section 8. Write on the lines. A tick box is filled with an X. Never write a password on this form.
@@ -16,7 +16,8 @@ Related documents: [deployment-steps.md](deployment-steps.md), [training-plan.md
 |---|---|
 | **Hospital** | |
 | **System version** | v1.0.0 |
-| **Server PC name and address** (for example `http://CENSUS-SERVER/`) | |
+| **Server PC name and address** (for example `https://CENSUS-SERVER/`) | |
+| **HTTPS server certificate valid until** (System health, line **HTTPS certificate**) | |
 | **Backup folder** (`BACKUP_PATH`) | |
 | **Installed on** (date) | |
 | **Installed by** | |
@@ -121,7 +122,14 @@ Each person did their daily tasks from the manual without help, once ([training-
 | The custodian holds the sealed envelope (or: the CO / hospital IT head holds it, name:) | ☐ | | |
 | The developer knows no password | ☐ | | |
 
-> **HTTPS – added in step 7h:** add rows "The `for-office-pcs` folder (with `trust-certificate.bat`) handed to the custodian", "Every office PC ran `trust-certificate.bat` and opens the Log in page with no warning" and "The certificate files are in the backup folder".
+**HTTPS:**
+
+| What | Done | Date | By |
+|---|---|---|---|
+| The USB stick with the `for-office-pcs` folder (`trust-certificate.bat`, no `.key` file) handed to the custodian | ☐ | | |
+| Every office PC ran `trust-certificate.bat` and opens the Log in page with a lock and no warning (list the PCs on the back) | ☐ | | |
+| The backup folder holds `https-ca` (the copy of the hospital certificate, for a new server) | ☐ | | |
+| The custodian ran `renew-cert.bat` once with the technician and knows when to run it again (System health warns 60 days before) | ☐ | | |
 
 <!-- pagebreak -->
 

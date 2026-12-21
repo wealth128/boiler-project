@@ -2,7 +2,7 @@
 
 _Created 2026-10-23. Use after Phase 6 is finished (steps 7b–7e). The detailed checklists it points to already exist in `documentations/` and `planning/`; this file puts them in order._
 
-**Order:** A. Spare-PC test → B. Decide HTTPS or HTTP → C. Build the release package → D. Install on the hospital server → E. Phase 7 parallel run → F. Fresh start (no data) → G. Phase 7.5 documents with proof → H. Training → I. Handover and sign-off.
+**Order:** A. Spare-PC test → B. HTTPS (decided, built in 7h) → C. Build the release package → D. Install on the hospital server → E. Phase 7 parallel run → F. Fresh start (no data) → G. Phase 7.5 documents with proof → H. Training → I. Handover and sign-off.
 
 ---
 
@@ -13,7 +13,7 @@ _Created 2026-10-23. Use after Phase 6 is finished (steps 7b–7e). The detailed
 
 1. **Prepare the PC:** install only what `documentations/handover/requirements.md` lists (Laragon, PHP 8.4.1+, Visual C++ Redistributable). Fill in the "Version tested" column of `documentations/handover/requirements.md` as you go.
 2. **Build the ready-to-install folder** on your dev PC (see C below) and copy it to the spare PC.
-3. **Install:** right-click `install.bat` → Run as administrator. Check: requirements check all OK; MySQL root password set; Admin and System Admin temporary passwords shown; services `CensusMySQL` and `CensusApache` created; scheduler task created; first backup ran; `http://localhost/` shows the login page.
+3. **Install:** right-click `install.bat` → Run as administrator. Check: requirements check all OK (ports 80 and 443 free); MySQL root password set; Admin and System Admin temporary passwords shown; the HTTPS certificates made; services `CensusMySQL` and `CensusApache` created; scheduler task created; first backup ran; `https://localhost/` shows the login page and `http://localhost/` jumps there.
 4. **Run install.bat again:** it must say the system is already installed and only repair.
 5. **Log in** as Admin and System Admin (choose new passwords). Encode a few test visits. Close a past month.
 6. **Backup as `census_app`:** Backups → Run backup now → Success with `.sql` and `.zip`.
@@ -23,21 +23,25 @@ _Created 2026-10-23. Use after Phase 6 is finished (steps 7b–7e). The detailed
 10. **Restore:** run `restore.bat`, pick a backup → counts printed, the site works, the visits are there.
 11. **Reboot with no one logged in:** after a few minutes, open the site from another PC or phone on the same network → login page.
 12. **Crash restart:** in Task Manager end `mysqld.exe` → it comes back within a minute.
-13. **Office PC access and firewall:** from another PC, `http://<spare-PC name or IP>/` works; port 3306 is NOT reachable.
+13. **Office PC access, HTTPS and firewall:** on another PC, run `trust-certificate.bat` from `for-office-pcs`; then `https://<spare-PC name or IP>/` opens with a lock, `http://` jumps to `https://`; port 443 is reachable, port 3306 is NOT. Do the certificate date test (spare-pc-test.md 11.7–11.12): Warning, yellow bar, expired, `renew-cert.bat`, office PC needs nothing.
 14. **`reset-admin-password.bat`** and **`health.bat`** work.
 15. **`uninstall-tasks.bat`** removes services, tasks and firewall rules, and no data.
 16. **Fix and repeat:** send every failure (exact screen text) to Claude Code, fix, and re-run the failed lines. Done when every line passes.
 
-## B. Decide HTTPS or HTTP (before deploying)
+## B. HTTPS (decided 2026-10-26, built in Step 7h on 2026-12-21)
 
-| | HTTP on a staff-only network | HTTPS (encrypted) |
-|---|---|---|
-| What it means | Plain web traffic. Anyone on the same network could read passwords and patient data in transit | Traffic is encrypted |
-| Needs | The server and office PCs on a wired network only staff use | A certificate on the server, and the certificate trusted once on every office PC |
-| Upkeep | None | The certificate expires; replacing it needs someone |
-| Fits "no IT" | Easiest | Harder, unless the certificate is long-lived (e.g. 10 years) and the installer sets it up |
+**Decided: HTTPS.** Nothing is left to choose. What it means for go-live:
 
-**My recommendation:** HTTPS if the hospital network is shared with other offices, visitors or Wi-Fi; HTTP only if it is a separate, wired, staff-only network. Ask the CO / hospital IT. **If you choose HTTPS,** ask me for a small extra step (install.bat creates a 10-year certificate, Apache serves HTTPS, a one-click file trusts it on each office PC, `SESSION_SECURE_COOKIE=true`). Record the decision in `planning/security.md` and `planning/project-history.md`.
+| | |
+|---|---|
+| What it does | Every page is encrypted (`https://`, a lock in the browser). Port 80 only redirects to `https://`. |
+| On the server | `install.bat` makes everything: the hospital certificate authority (10 years), the server certificate (825 days), Apache on port 443, the firewall rule for 80 and 443, `SESSION_SECURE_COOKIE=true` and `APP_URL=https://<server name>`. |
+| On each office PC | Once: `trust-certificate.bat` (right-click, Run as administrator) from the `for-office-pcs` USB stick. It also makes the desktop shortcut **Patient Encoding and Reports**. |
+| Upkeep | About every 2 years and 3 months: System health warns 60 days before (a yellow Admin bar from 30 days before), the custodian runs `renew-cert.bat` on the server. The office PCs need nothing. After a server name or IP change: `renew-cert.bat` too. |
+| A replacement server | Takes the authority from the backup folder (`https-ca`), so the office PCs need nothing. |
+| Still to prove | On the spare PC (A above): `documentations/handover/spare-pc-test.md`, sections 1, 10, 11 and 18.6. |
+
+The decision is recorded in `planning/security.md` and `planning/project-history.md`.
 
 ## C. Build the release package (on your dev PC)
 
@@ -56,7 +60,7 @@ Follow `planning/deployment-handover.md` sections 2–3. In short:
    - Hospital settings: name, office line, Prepared by / Noted by, logo, signatures.
    - Lists: review branches, ranks, diagnoses and age brackets with the Admin office; add, rename or remove before encoding starts.
    - Create the real accounts (ER encoders, CO viewer); each gets a temporary password.
-4. **Each office PC:** a desktop shortcut to `http://census-server/`. Print the keyboard shortcuts sheet beside each PC. Save the downtime template (Records → Import → Download template) on each PC and print 2 blank copies.
+4. **Each office PC:** run `trust-certificate.bat` from the `for-office-pcs` USB stick once (as administrator); it makes the desktop shortcut to `https://census-server/`. The Log in page must show a lock and no "Not secure". Print the keyboard shortcuts sheet beside each PC. Save the downtime template (Records → Import → Download template) on each PC and print 2 blank copies.
 5. **Smoke test per role** from a real office PC: encode, Records, Reports (Print, PDF, Excel), Viewer sees reports only, System Admin sees accounts only.
 6. **Backups:** run a backup, a test restore and a Copy to USB; confirm System health is all OK.
 7. **Check no dev accounts or test data exist** (see F).

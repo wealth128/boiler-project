@@ -2,8 +2,8 @@
 
 | | |
 |---|---|
-| **Version** | Document 1.0 · for system v1.0.0 |
-| **Date** | 2026-10-26 |
+| **Version** | Document 1.1 · for system v1.0.0 |
+| **Date** | 2026-12-21 |
 | **For** | The System custodian first (no IT knowledge needed), then a technician |
 
 Other custodian documents: [Start here](start-here.md) · [Custodian card](custodian-card.md) · [Operations guide](operations-guide.md) · [Recovery guide](recovery-guide.md) · [Downtime procedure](downtime-procedure.md) · [Requirements](../handover/requirements.md)
@@ -29,7 +29,7 @@ Some entries add more to write down.
 
 **For the technician: running a command.** On the server PC, PHP is not on the Windows path. Open a Command Prompt **as administrator**, go to the `system` folder (`cd /d` and the folder path), and put the full path of `php.exe` in place of `php`. That path is the one line in `system\scripts\windows\php-path.txt`. Example: `"<path from php-path.txt>" artisan census:health`. In this document a command is written as `php artisan ...`.
 
-> **HTTPS – added in step 7h:** until HTTPS is switched on, the address is `http://` (port 80) and the browser shows no certificate warning. After step 7h this document gets the entries "Not secure" / "Your connection is not private", "Wrong name or number in the certificate" and "The certificate expired".
+**The address starts with `https://`** (for example `https://CENSUS-SERVER/`), and the browser shows a lock. An old `http://` address still works: the server sends the browser on to `https://`. Certificate warnings in the browser are entries 36 to 38.
 
 ---
 
@@ -73,6 +73,10 @@ Some entries add more to write down.
 | The downtime import says no | 33 |
 | The server PC died | 34 |
 | Still stuck | 35 |
+| "Not secure" or "Your connection is not private" on one PC | 36 |
+| The warning says the certificate is for another name, or System health: "This server is now called ..." | 37 |
+| The warning says the certificate expired, or a red bar "The HTTPS certificate expired ..." | 38 |
+| Yellow bar: "The HTTPS certificate ends on ..." | 38 |
 
 ---
 
@@ -88,15 +92,15 @@ Some entries add more to write down.
 1. Is the server PC switched on? Is the screen on the login of Windows or a normal Windows desktop? (Nobody has to be logged in on the server. The system runs anyway.)
 2. On the server PC, right-click `health.bat` and choose **Run as administrator**. Read the first lines.
 3. A PROBLEM on "Database" or a stopped service means the services are down. Open the Windows **Services** app (Windows key, type `Services`, Enter). **CensusMySQL** and **CensusApache** must both say **Running**.
-4. On the server PC, open a browser and type `http://localhost/`. Does the login page show?
+4. On the server PC, open a browser and type `https://localhost/`. Does the login page show?
 
 **Fix:**
 1. A service is stopped: right-click it, **Start**. Start **CensusMySQL** first, then **CensusApache**. **Never click Start All in Laragon.**
-2. `http://localhost/` works on the server but not from the offices: **(Technician)** check the address the offices use (the server's name, or its number `http://<number>/`; run `ipconfig` on the server to see the number). The server's number must not have changed: it needs a fixed IP address. Check the Windows Firewall rule **Census - Web (local network only)** exists and is enabled. If not, run `install.bat` again.
-3. `http://localhost/` does not work on the server either: see entry 27.
+2. `https://localhost/` works on the server but not from the offices: **(Technician)** check the address the offices use (the server's name, or its number `https://<number>/`; run `ipconfig` on the server to see the number). The server's number must not have changed: it needs a fixed IP address. Check the Windows Firewall rule **Census - Web (local network only)** exists, is enabled and lists the ports 80 and 443. If not, run `install.bat` again.
+3. `https://localhost/` does not work on the server either: see entry 27. If it shows a certificate warning on the server itself, see entries 37 and 38.
 4. If the services and the rule are fine and the offices still cannot open it: **(Technician)** check the network between the offices and the server (cable, switch, the server's network adapter).
 
-**If still broken:** write down the usual list plus the result of `http://localhost/` on the server and the server's `ipconfig` lines. Call the technician. If the server cannot be repaired, see entry 34.
+**If still broken:** write down the usual list plus the result of `https://localhost/` on the server and the server's `ipconfig` lines. Call the technician. If the server cannot be repaired, see entry 34.
 
 ## 2. One office PC cannot open the system, the others can
 
@@ -106,19 +110,19 @@ Some entries add more to write down.
 
 **Check:**
 1. Is that PC's network cable plugged in, or its Wi-Fi connected to the hospital network?
-2. Which address is typed? It must be exactly the one on the card beside the PC (for example `http://CENSUS-SERVER/`). Is "http://" at the start? Is there a typing mistake?
-3. Does the other address work (the one with the server's number, for example `http://192.168.1.20/`)? If the number works but the name does not, the PC has a name problem, not a server problem.
+2. Which address is typed? It must be exactly the one on the card beside the PC (for example `https://CENSUS-SERVER/`). Is "https://" at the start? Is there a typing mistake?
+3. Does the other address work (the one with the server's number, for example `https://192.168.1.20/`)? If the number works but the name does not, the PC has a name problem, not a server problem.
 4. Does another browser (Chrome, Edge) work on that PC?
 
 **Fix:**
 1. Use the address with the number, or ask the technician to fix the name on that PC.
-2. Fix the typing. Replace the desktop shortcut with a new one.
+2. Fix the typing. Replace the desktop shortcut with a new one: run `trust-certificate.bat` on that PC (it makes the shortcut **Patient Encoding and Reports**).
 3. **(Technician)** The firewall rule **Census - Web (local network only)** lets in only PCs on the server's own network (the same subnet). A PC on another network or a separate Wi-Fi cannot open the system. Move the PC to the right network, or change the rule on purpose (hospital IT's decision, since it opens the system to more PCs).
 4. **(Technician)** A browser set to use a proxy can fail for a local address. Turn the proxy off for the server address.
 
 **If still broken:** write down the usual list, the address typed, and what the other address and the other browser did.
 
-> **HTTPS – added in step 7h:** a PC that was not set up with `trust-certificate.bat` shows "Not secure" or "Your connection is not private". Run `trust-certificate.bat` on that PC once.
+If the page opens but the browser says **"Not secure"** or **"Your connection is not private"**, it is a certificate warning, not a network problem: see entry 36.
 
 ## 3. The page says "Under maintenance" (Error 503)
 
@@ -527,7 +531,7 @@ If a test restore was stopped by a power cut, the scratch database may still exi
 
 # System health: every check
 
-**System health** (left menu, under Administration) lists **17 checks**. The same list is printed by `health.bat` (lines start with "OK", "WARNING" or "PROBLEM", and a line "What to do: ..." follows). **Problems** come first, then **Warnings**, then OK. The page's words "Tell IT" mean: tell the technician.
+**System health** (left menu, under Administration) lists **18 checks**. The same list is printed by `health.bat` (lines start with "OK", "WARNING" or "PROBLEM", and a line "What to do: ..." follows). **Problems** come first, then **Warnings**, then OK. The page's words "Tell IT" mean: tell the technician.
 
 ![System health: a Problem and a Warning at the top, with their What to do text](../screenshots/admin-system-health-problem.png)
 
@@ -542,22 +546,23 @@ In the table, **Problem** and **Warning** are the result shown. Texts in "quotes
 | 5 | **Server disk space** | **Warning / Problem:** "<size> free." (under 10 GB / under 2 GB), or **Warning:** "The free space could not be read." | "Tell IT: free some space on the server disk." / "Tell IT to check the disk." | Entry 22. |
 | 6 | **Automatic tasks (scheduler)** | **Problem:** "The scheduler has never run." or "The scheduler last ran on <date>. There is no automatic backup or 8 PM sign-out until it runs." | "Tell IT: set up the Windows Task Scheduler task that runs "php artisan schedule:run" every minute." / "Tell IT: check the Windows Task Scheduler task (it runs every minute)." | Entry 13. |
 | 7 | **Safe settings** | **Problem:** "APP_ENV is not "production" and APP_DEBUG is on." (one part or both) | "Tell IT: set APP_ENV=production and APP_DEBUG=false in the server settings file (.env), then rebuild the caches." | **(Technician)** Edit `.env`, then run `php artisan census:install --repair`. See *Security settings in the server file* in the [Operations guide](operations-guide.md). |
-| 8 | **Speed settings** | **Warning:** "OPcache is off." / "The config cache is not built." (route, event, or a list of them) / "The log level is debug." **Problem:** "The Vite development file public/hot is present." | Warning: "Tell IT: see "Speed settings" in the operations guide (OPcache in php.ini, then "php artisan optimize")." Problem: "Tell IT: delete the file public\hot in the system folder (it is only for developers), then reload the page." | Entry 29. |
-| 9 | **Storage folders** | **Problem:** "The system cannot write to its storage folders." | "Tell IT: give the server account write access to the storage and bootstrap/cache folders." | **(Technician)** Give the Windows account that runs the web server and the task write access to `system\storage` and `system\bootstrap\cache`. Without it every page can fail. |
-| 10 | **Upload limits** | **Problem:** "The upload limit is under 2 MB, so the logo and signature pictures cannot be uploaded." | "Tell IT: set upload_max_filesize and post_max_size to at least 2M in php.ini, then restart the web server." | **(Technician)** Laragon: Menu > PHP > php.ini. Set both lines to `2M` or more. Restart the **CensusApache** service. |
-| 11 | **PHP version** | **Problem:** "PHP <version> is too old." | "Tell IT: install PHP 8.4.1 or newer." | **(Technician)** See [Requirements](../handover/requirements.md), "Adding PHP to Laragon". |
-| 12 | **MySQL program (for restore)** | **Warning:** "The mysql program was not found, or it does not start." | "Tell IT: set MYSQL_PATH in the server settings file (.env) to the full path of mysql.exe, then run "php artisan census:install --repair"." | **(Technician)** `mysql.exe` is in the same folder as `mysqldump.exe` (for example `C:/laragon/bin/mysql/mysql-8.0.30/bin/mysql.exe`). Put the path in `MYSQL_PATH`, then run the repair. Backups and everything else still work. If it is not fixed, `restore.bat` asks for the path. |
-| 13 | **MySQL root password** | **Problem:** "MySQL lets root in with no password, so anyone on this PC can open the database." | "Tell IT: set a MySQL root password of at least 12 characters and write it in the sealed envelope (documentations/handover/requirements.md, "MySQL root password")." | **(Technician)** Run `install.bat` again: it makes you choose the password. Put it in the sealed envelope. |
-| 14 | **Test restore of backups** | **Problem:** "The last test restore failed on <date>: <reason>." **Warning:** "No test restore has been done yet." or "The last good test restore was on <date>, more than 35 days ago." | Problem: "Tell IT: see the operations guide, then open Backups and click "Run test restore now"." Warning: "Open Backups and click "Run test restore now". It also runs by itself on the 1st of each month." | Entries 19 and 20. |
-| 15 | **Copy to USB** | **Warning:** "No backup has been copied to a USB drive yet." or "The last copy to USB was on <date>, more than 8 days ago." | "Plug the USB drive into the server PC, open Backups and click "Copy to USB"." | Entries 17 and 18. |
-| 16 | **Audit log clean-up** | **Warning:** "The clean-up of old audit entries has not run yet. It runs every day at 04:30." or "The last clean-up ran on <date>, more than 2 days ago." **Problem:** "The last clean-up failed on <date>: <reason>. Old entries stay in the audit log until it works." | "Nothing to do yet. If this stays after tomorrow, check the Automatic tasks line." / "Tell IT: check that no backup is stuck and the scheduler is running." / "Tell IT: check that the backup folder is reachable and has free space. The clean-up tries again at 04:30." | Entry 21. |
-| 17 | **System version** | Always **OK:** the version, for example "1.0.0." | "Nothing to do." | Write the version on the usual list when you call for help. |
+| 8 | **HTTPS certificate** | **Warning:** "The server certificate ends on <date>, in <N> days." (from 60 days before), "The address <IP> is not in the certificate. A browser that opens https://<IP>/ shows a warning.", "The certificate is good, but the login cookie may still travel over plain http:// (SESSION_SECURE_COOKIE is off)." or "HTTPS is not set up. The system runs on plain http://, so what is typed (also passwords) crosses the network unprotected." **Problem:** "The server certificate expired on <date>. Browsers show a warning instead of the Log in page.", "This server is now called <name>, but the certificate is for <names>. Browsers show a warning.", "The certificate does not have this server's address (<IP>). A browser that opens the address shows a warning.", "The server certificate was not made by the hospital certificate authority, so the office PCs do not trust it.", "HTTPS is switched on, but the server certificate file is missing." or "The server certificate cannot be read." | "Tell IT: run renew-cert.bat on the server before then. The office PCs need nothing." / "Tell IT: run renew-cert.bat on the server. The office PCs need nothing." / "Tell IT: run install.bat on the server again. It writes the HTTPS settings." / "Tell IT: run install.bat on the server again. It sets up HTTPS (operations guide, "HTTPS")." | Run `renew-cert.bat` on the server (or `install.bat` when the page says so). Entries 37 and 38, and *HTTPS* in the [Operations guide](operations-guide.md). |
+| 9 | **Speed settings** | **Warning:** "OPcache is off." / "The config cache is not built." (route, event, or a list of them) / "The log level is debug." **Problem:** "The Vite development file public/hot is present." | Warning: "Tell IT: see "Speed settings" in the operations guide (OPcache in php.ini, then "php artisan optimize")." Problem: "Tell IT: delete the file public\hot in the system folder (it is only for developers), then reload the page." | Entry 29. |
+| 10 | **Storage folders** | **Problem:** "The system cannot write to its storage folders." | "Tell IT: give the server account write access to the storage and bootstrap/cache folders." | **(Technician)** Give the Windows account that runs the web server and the task write access to `system\storage` and `system\bootstrap\cache`. Without it every page can fail. |
+| 11 | **Upload limits** | **Problem:** "The upload limit is under 2 MB, so the logo and signature pictures cannot be uploaded." | "Tell IT: set upload_max_filesize and post_max_size to at least 2M in php.ini, then restart the web server." | **(Technician)** Laragon: Menu > PHP > php.ini. Set both lines to `2M` or more. Restart the **CensusApache** service. |
+| 12 | **PHP version** | **Problem:** "PHP <version> is too old." | "Tell IT: install PHP 8.4.1 or newer." | **(Technician)** See [Requirements](../handover/requirements.md), "Adding PHP to Laragon". |
+| 13 | **MySQL program (for restore)** | **Warning:** "The mysql program was not found, or it does not start." | "Tell IT: set MYSQL_PATH in the server settings file (.env) to the full path of mysql.exe, then run "php artisan census:install --repair"." | **(Technician)** `mysql.exe` is in the same folder as `mysqldump.exe` (for example `C:/laragon/bin/mysql/mysql-8.0.30/bin/mysql.exe`). Put the path in `MYSQL_PATH`, then run the repair. Backups and everything else still work. If it is not fixed, `restore.bat` asks for the path. |
+| 14 | **MySQL root password** | **Problem:** "MySQL lets root in with no password, so anyone on this PC can open the database." | "Tell IT: set a MySQL root password of at least 12 characters and write it in the sealed envelope (documentations/handover/requirements.md, "MySQL root password")." | **(Technician)** Run `install.bat` again: it makes you choose the password. Put it in the sealed envelope. |
+| 15 | **Test restore of backups** | **Problem:** "The last test restore failed on <date>: <reason>." **Warning:** "No test restore has been done yet." or "The last good test restore was on <date>, more than 35 days ago." | Problem: "Tell IT: see the operations guide, then open Backups and click "Run test restore now"." Warning: "Open Backups and click "Run test restore now". It also runs by itself on the 1st of each month." | Entries 19 and 20. |
+| 16 | **Copy to USB** | **Warning:** "No backup has been copied to a USB drive yet." or "The last copy to USB was on <date>, more than 8 days ago." | "Plug the USB drive into the server PC, open Backups and click "Copy to USB"." | Entries 17 and 18. |
+| 17 | **Audit log clean-up** | **Warning:** "The clean-up of old audit entries has not run yet. It runs every day at 04:30." or "The last clean-up ran on <date>, more than 2 days ago." **Problem:** "The last clean-up failed on <date>: <reason>. Old entries stay in the audit log until it works." | "Nothing to do yet. If this stays after tomorrow, check the Automatic tasks line." / "Tell IT: check that no backup is stuck and the scheduler is running." / "Tell IT: check that the backup folder is reachable and has free space. The clean-up tries again at 04:30." | Entry 21. |
+| 18 | **System version** | Always **OK:** the version, for example "1.0.0." | "Nothing to do." | Write the version on the usual list when you call for help. |
 
-> **HTTPS – added in step 7h:** a new check, **HTTPS certificate**, is added to this list (OK, Warning 60 days before it expires, Problem when expired or the name or number no longer matches), and a yellow Admin bar appears 30 days before it expires.
+From 30 days before the server certificate ends, the Admin also sees a yellow bar "The HTTPS certificate ends on <date> (in <N> days). Tell IT to run renew-cert.bat on the server."; once it has ended the bar is red (entry 38).
 
-**What OK says** (so you know a healthy page): Database "Connected."; Last backup "Last good backup: <date>."; Backup of pictures "The picture zip of the last backup is in the backup folder."; Backup folder and Server disk space "<size> free."; Automatic tasks (scheduler) "Ran at <time>."; Safe settings "Production mode, debug off."; Speed settings "OPcache on, caches built, log level warning."; Storage folders "Writable."; Upload limits "At least 2 MB."; PHP version "PHP <version>."; MySQL program (for restore) "Found."; MySQL root password "Root needs a password."; Test restore of backups "Last good test restore: <date>."; Copy to USB "Last copy to USB: <date>."; Audit log clean-up "Last ran on <date>."; System version "1.0.0."
+**What OK says** (so you know a healthy page): Database "Connected."; Last backup "Last good backup: <date>."; Backup of pictures "The picture zip of the last backup is in the backup folder."; Backup folder and Server disk space "<size> free."; Automatic tasks (scheduler) "Ran at <time>."; Safe settings "Production mode, debug off."; HTTPS certificate "Valid until <date>, for <the server's names and addresses>."; Speed settings "OPcache on, caches built, log level warning."; Storage folders "Writable."; Upload limits "At least 2 MB."; PHP version "PHP <version>."; MySQL program (for restore) "Found."; MySQL root password "Root needs a password."; Test restore of backups "Last good test restore: <date>."; Copy to USB "Last copy to USB: <date>."; Audit log clean-up "Last ran on <date>."; System version "1.0.0."
 
-**Right after a first install** you will see Warnings on **Audit log clean-up**, **Test restore of backups**, **Copy to USB** and perhaps **Speed settings** ("The log level is debug."). They are normal until the first night, the first test restore and the first USB copy are done, and until the technician sets `LOG_LEVEL=warning` (entry 29).
+**Right after a first install** you will see Warnings on **Audit log clean-up**, **Test restore of backups** and **Copy to USB**. They are normal until the first night, the first test restore and the first USB copy are done.
 
 ---
 
@@ -628,7 +633,7 @@ The first command lists what is waiting. The last one must say "No pending migra
 
 **Who:** Custodian, then technician.
 
-**Symptom:** after the server restarted (or after a crash), the offices see "This site can't be reached", or an Apache error page, and `http://localhost/` on the server does not show the login page.
+**Symptom:** after the server restarted (or after a crash), the offices see "This site can't be reached", or an Apache error page, and `https://localhost/` on the server does not show the login page.
 
 **Why:** MySQL and Apache are Windows services made by `install.bat`: **CensusMySQL** and **CensusApache**. They start by themselves when Windows starts, with nobody logged in. They start "delayed", so wait about **3 minutes** after a restart. Windows restarts them by itself after a crash (3 tries, one minute apart).
 
@@ -641,9 +646,10 @@ The first command lists what is waiting. The last one must say "No pending migra
 
 **Fix:**
 1. If one is stopped, right-click it and choose **Start**. Start **CensusMySQL** first. If it stops again, **(Technician)** open Windows Event Viewer, Windows Logs, Application.
-2. Another program uses port 80 (IIS, Skype, another web server), so Apache cannot start: **(Technician)** stop that program. `install.bat` says "Another program may be using port 80 (IIS, Skype, another web server)."
+2. Another program uses port 80 or 443 (IIS, Skype, VMware, another web server), so Apache cannot start: **(Technician)** stop that program. `install.bat` says "Another program may be using port 80 or 443 (IIS, Skype, VMware, another web server)."
 3. The services are missing (someone ran `uninstall-tasks.bat`): run `install.bat` again. It is safe and changes no data.
-4. The page shows an Apache error and not the login page: run `install.bat` again. It rewrites the site file and checks that `http://localhost/` shows the login page.
+4. The page shows an Apache error and not the login page: run `install.bat` again. It rewrites the site file and checks that `https://localhost/` shows the login page.
+5. **(Technician)** Apache does not start and its error log (`<Laragon>\bin\apache\httpd-...\logs\error.log`) mentions the certificate or `server.key`: run `renew-cert.bat`. It makes the certificate again and restarts Apache.
 
 **If still broken:** write down the usual list, the state of both services, and the last lines of `install.bat` if you ran it. See entry 34 if the server cannot be repaired.
 
@@ -695,7 +701,7 @@ The first command lists what is waiting. The last one must say "No pending migra
 |---|---|
 | "OPcache is off." | In Laragon: Menu > PHP > php.ini. Add or fix the `[opcache]` lines in the Operations guide (*Speed settings*) and make sure `zend_extension=opcache` has no `;` in front (PHP 8.4). Restart the **CensusApache** service. |
 | "The config cache is not built." (route, event) | Run `php artisan optimize` in the `system` folder. `install.bat` and `update.bat` do this by themselves: run `php artisan optimize` again after **any** change to `.env`. |
-| "The log level is debug." | Open `.env` and set `LOG_LEVEL=warning`. Then run `php artisan optimize`. The install copies an example file that says `debug`, so this must be done once on every new server. |
+| "The log level is debug." | Run `install.bat` again: it changes `LOG_LEVEL=debug` to `warning` (servers installed before it did so). Or open `.env`, set `LOG_LEVEL=warning` and run `php artisan optimize`. |
 | **Problem:** "The Vite development file public/hot is present." | Delete the file `public\hot` in the `system` folder. It is a developer file. While it exists, pages look for a developer server that does not run on the server, and **they do not load** (entry 4). Reload. |
 
 3. **(Technician)** Antivirus scanning of the `system\storage` folder can double the time of a PDF. Ask IT to exclude that folder.
@@ -834,3 +840,67 @@ Write down the usual list (the time, the exact words, a photo of **System health
 - `system\storage\logs\laravel-<date>.log` has the system's errors (no passwords are written there). `system\storage\logs\scripts.log` has one line each time a double-click file started and ended. `system\storage\logs\install.log` has what the install did.
 - Run `php artisan census:health` for the same list as the **System health** page. Exit code 1 means there is at least one Problem.
 - Never run `migrate:fresh`, `migrate:reset`, `census:install --force` or a restore on a server with real data without a fresh backup and the developer's agreement.
+
+---
+
+# Part F: Certificate warnings in the browser (HTTPS)
+
+The system is opened with `https://`. The browser checks the server's certificate each time. When the check fails it shows a full-page warning instead of the Log in page. **Never click "Advanced" and then "Continue" or "Proceed".** Find out which entry below fits: the warning page names the reason in small grey text (Chrome and Edge show a code such as `NET::ERR_CERT_AUTHORITY_INVALID`; Firefox shows "Warning: Potential Security Risk Ahead" and a code such as `SEC_ERROR_UNKNOWN_ISSUER` under **Advanced**).
+
+## 36. "Not secure" or "Your connection is not private" on one office PC
+
+**Who:** Custodian.
+
+**Symptom:** on one office PC, Chrome or Edge shows "Your connection is not private" with `NET::ERR_CERT_AUTHORITY_INVALID`, or Firefox shows "Warning: Potential Security Risk Ahead" with `SEC_ERROR_UNKNOWN_ISSUER`. Or the address bar says **"Not secure"**. Other PCs open the system with a lock.
+
+**Why:** that PC does not trust the hospital certificate yet. Every office PC must run `trust-certificate.bat` once (a new PC, a PC with Windows reinstalled, or a PC that was set up before a **new** hospital certificate was made).
+
+**Check:**
+1. Is it only this PC? If **every** PC shows a warning, see entries 37 and 38 instead.
+2. Was `trust-certificate.bat` ever run on this PC (as administrator)?
+3. Does the address start with `https://`? A desktop shortcut made before HTTPS may still say `http://`. The server sends it on to `https://` anyway.
+
+**Fix:**
+1. Take the `for-office-pcs` folder (USB stick, from `system\for-office-pcs` on the server). On this PC, right-click `trust-certificate.bat`, **Run as administrator**, **Yes**. Wait for "OK  This PC trusts the hospital certificate (Chrome and Edge)." Press any key.
+2. Close **all** browser windows and open the new desktop shortcut **Patient Encoding and Reports**.
+3. Firefox: the window says "OK  Firefox uses the same list. Close Firefox and open it again once." Do that.
+4. Use the `for-office-pcs` folder that `install.bat` or `renew-cert.bat` made **last** on the server: an old copy from before a new hospital certificate does not help.
+
+**If still broken:** **(Technician)** on that PC, press the Windows key, type `certlm.msc`, Enter. Under **Trusted Root Certification Authorities > Certificates** there must be **Patient Census Hospital CA**. If it is there and the browser still warns, compare its dates with `census-ca.crt` on the server (a newer hospital certificate replaces the old one). Write down the warning code and call the technician.
+
+## 37. The certificate is for another name or number
+
+**Who:** Custodian, then technician.
+
+**Symptom:** every PC (or every PC that uses one address) shows "Your connection is not private" with `NET::ERR_CERT_COMMON_NAME_INVALID` ("This server could not prove that it is ..."), or Firefox `SSL_ERROR_BAD_CERT_DOMAIN`. **System health** shows a Problem on **HTTPS certificate**: "This server is now called <name>, but the certificate is for ..." or "The certificate does not have this server's address (<IP>)...", or a Warning "The address <IP> is not in the certificate."
+
+**Why:** the server certificate holds the server's name and IP addresses as they were when it was made. The server was renamed, got a new IP address (it should have a fixed one), or the PC uses a name IT added on the network that is not in the certificate.
+
+**Check:** on the server, run `health.bat` and read **HTTPS certificate**. Run `ipconfig` and compare the IPv4 address with the one on the card next to the office PCs.
+
+**Fix:**
+1. On the server, right-click `renew-cert.bat`, **Run as administrator**. It makes a new server certificate with the server's name and addresses **now**, and restarts the web server. The office PCs need nothing for the certificate.
+2. If the server got a **new name**, run `trust-certificate.bat` from the new `for-office-pcs` folder on each office PC once: it makes a new desktop shortcut with the new name. Update the cards next to the office PCs.
+3. **(Technician)** A second name that IT gave the server (for example `census-server`): add `HTTPS_EXTRA_NAMES=census-server` to `.env`, run `php artisan optimize`, then `renew-cert.bat`.
+4. **(Technician)** Give the server back its fixed IP address if it lost it.
+
+**If still broken:** write down the usual list, the warning code, the address typed and the server's `ipconfig` lines.
+
+## 38. The certificate expired, or ends soon
+
+**Who:** Custodian.
+
+**Symptom:** a yellow Admin bar "The HTTPS certificate ends on <date> (in <N> days). Tell IT to run renew-cert.bat on the server.", or a red one "The HTTPS certificate expired on <date>. Browsers show a warning. Tell IT to run renew-cert.bat on the server." Or every PC shows "Your connection is not private" with `NET::ERR_CERT_DATE_INVALID` ("its security certificate expired"), Firefox `SEC_ERROR_EXPIRED_CERTIFICATE`. **System health**, **HTTPS certificate**: Warning "The server certificate ends on <date>, in <N> days." or Problem "The server certificate expired on <date>. ..."
+
+**Why:** the server certificate lasts 825 days (about 2 years and 3 months). System health warns 60 days before.
+
+**Check:**
+1. Does **every** PC show it, or only one? If only one PC says the certificate expired, look at **that PC's date and time** (bottom right of the screen). A PC with a wrong date (often a dead clock battery, the date shows a year long ago) shows this warning for a good certificate.
+2. On the server, run `health.bat` and read **HTTPS certificate**.
+
+**Fix:**
+1. On the server, right-click `renew-cert.bat`, **Run as administrator**. Wait for "OK  https://localhost/ shows the login page with the new certificate". The office PCs need nothing.
+2. One PC with a wrong date: set the right date and time on that PC (**(Technician)** if its clock battery is dead, replace it).
+3. Open **System health**: **HTTPS certificate** is OK again and the bar is gone.
+
+**If still broken:** if `renew-cert.bat` says "No new certificate was made.", write down its message (for example "The hospital certificate authority is missing or no longer valid. Run install.bat on the server.") and run `install.bat` again, or call the technician.

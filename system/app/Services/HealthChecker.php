@@ -58,6 +58,7 @@ class HealthChecker
             $this->serverDisk(),
             $this->scheduler(),
             $this->environment(),
+            $this->https(),
             $this->speed(),
             $this->storage(),
             $this->uploadLimits(),
@@ -279,6 +280,50 @@ class HealthChecker
         }
 
         return $this->row('environment', $label, self::OK, 'Production mode, debug off.', 'Nothing to do.');
+    }
+
+    /**
+     * The server's HTTPS certificate (Step 7h, HttpsCertificates::health): OK,
+     * Warning 60 days before it ends, Problem when it ended or no longer has this
+     * server's name or address.
+     *
+     * @return array{key: string, label: string, status: string, detail: string, todo: string}
+     */
+    private function https(): array
+    {
+        $result = $this->safely(fn (): array => $this->httpsHealth())
+            ?? ['status' => self::PROBLEM, 'detail' => 'The server certificate could not be checked.', 'todo' => 'Tell IT: run renew-cert.bat on the server.'];
+
+        return $this->row('https', 'HTTPS certificate', $result['status'], $result['detail'], $result['todo']);
+    }
+
+    /** @return array{status: string, detail: string, todo: string} */
+    protected function httpsHealth(): array
+    {
+        return app(HttpsCertificates::class)->health();
+    }
+
+    /**
+     * A folder can be written to when a file can really be made in it. PHP's
+     * is_writable() says "no" on Windows for a folder that only carries the
+     * read-only mark (Windows sets it when a folder is copied, and ignores it
+     * for folders), so a small file is written and removed instead.
+     */
+    public static function canWrite(string $folder): bool
+    {
+        if (! is_dir($folder)) {
+            return false;
+        }
+
+        $probe = rtrim($folder, '\\/').DIRECTORY_SEPARATOR.'.census-write-test-'.bin2hex(random_bytes(4));
+
+        if (@file_put_contents($probe, 'ok') === false) {
+            return false;
+        }
+
+        @unlink($probe);
+
+        return true;
     }
 
     /**
@@ -546,7 +591,7 @@ class HealthChecker
 
     protected function isWritable(string $path): bool
     {
-        return is_writable($path);
+        return self::canWrite($path);
     }
 
     protected function freeSpace(string $path): ?int

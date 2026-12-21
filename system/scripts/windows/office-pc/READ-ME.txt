@@ -1,0 +1,21 @@
+Patient Encoding and Reports: for the office PCs
+================================================
+
+Do this ONCE on every office PC that opens the system:
+
+1. Copy this whole folder (for-office-pcs) to the office PC, or open it from a USB stick.
+2. Right-click trust-certificate.bat and choose "Run as administrator". Click Yes.
+3. Wait for "Press any key to close". Use the new desktop shortcut
+   "Patient Encoding and Reports".
+
+After this, the browser shows the Log in page with a lock sign and no "Not secure".
+Running it again is safe.
+
+The files:
+- trust-certificate.bat   does the work (needs the two files below)
+- census-ca.crt           the hospital certificate (no secret in it)
+- server-address.txt      the server's name and IP addresses
+- find-server.ps1         used by trust-certificate.bat to find the server
+
+This folder is made again by install.bat and renew-cert.bat on the server
+(documentations/custodian/operations-guide.md, "HTTPS").

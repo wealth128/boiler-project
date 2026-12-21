@@ -2,8 +2,10 @@
 rem ---------------------------------------------------------------------
 rem Used by install.bat and uninstall-tasks.bat. Do not double-click it.
 rem Makes MySQL and Apache (from Laragon) start by themselves with Windows,
-rem as Windows services, and serves system\public on the web port.
-rem Needs CENSUS_DIR, CENSUS_PHP, CENSUS_WEB_PORT and the CENSUS_SVC_* names
+rem as Windows services, and serves system\public over HTTPS (Step 7h): the
+rem certificates (php artisan census:certificate), port 443 for the system and
+rem port 80 only to send browsers on to https://.
+rem Needs CENSUS_DIR, CENSUS_PHP, CENSUS_WEB_PORT, CENSUS_HTTPS_PORT and the CENSUS_SVC_* names
 rem (call _common.bat :start and :names first). Sets SVC_RC: 0 = all good.
 rem ---------------------------------------------------------------------
 if "%~1"=="" (
@@ -57,6 +59,7 @@ for /f "delims=" %%D in ('dir /b /ad /o-n "!LAR!\bin\apache\httpd-*" 2^>nul') do
 set "MYINI=!MYSQLDIR!\my.ini"
 set "HTTPDCONF=!APACHEDIR!\conf\httpd.conf"
 set "SITESDIR=!LAR!\etc\apache2\sites-enabled"
+set "CERTDIR=%CENSUS_DIR%\storage\app\https"
 
 if not defined MYSQLD (
     set "WHAT=MySQL, mysqld.exe, in !LAR!\bin\mysql"
@@ -76,6 +79,10 @@ if not exist "!HTTPDCONF!" (
 )
 if not exist "!LAR!\etc\apache2\" (
     set "WHAT=the folder !LAR!\etc\apache2"
+    goto :laragon_missing
+)
+if not exist "!APACHEDIR!\modules\mod_ssl.so" (
+    set "WHAT=Apache's HTTPS part, !APACHEDIR!\modules\mod_ssl.so"
     goto :laragon_missing
 )
 findstr /i /c:"sites-enabled" "!HTTPDCONF!" >nul 2>&1
@@ -134,7 +141,31 @@ if "!BIND!"=="2" (
     echo  OK  bind-address=127.0.0.1
 )
 
-rem ---- 3. Laragon must be closed before the services take over ----
+rem ---- 3. HTTPS: the certificates (Step 7h) --------------------------------
+rem The hospital certificate authority (kept, taken from the backup folder, or made once)
+rem and the server certificate. All in php artisan census:certificate. Done while MySQL
+rem still runs (Laragon on a first install, the service after that) for its audit entry.
+echo.
+echo Making the HTTPS certificates...
+"%CENSUS_PHP%" artisan census:certificate
+if errorlevel 1 (
+    echo  FAILED: the certificates could not be made. Read the message above, then run install.bat again.
+    call "!COMMON!" :log "census:certificate FAILED"
+    set "SVC_RC=1"
+    goto :install_end
+)
+call "!COMMON!" :log "census:certificate ok"
+
+rem This server trusts the hospital certificate too: its own browser, and the check at the end.
+certutil -addstore -f Root "!CERTDIR!\census-ca.crt" >nul
+if errorlevel 1 (
+    echo  FAILED: Windows did not accept the hospital certificate ^(certutil -addstore Root^).
+    set "SVC_RC=1"
+    goto :install_end
+)
+echo  OK  This server trusts the hospital certificate.
+
+rem ---- 4. Laragon must be closed before the services take over ----
 sc query %CENSUS_SVC_DB% >nul 2>&1
 set "HAVE_DB=!errorlevel!"
 sc query %CENSUS_SVC_WEB% >nul 2>&1
@@ -162,28 +193,24 @@ goto :waitclosed
 
 :closed_ok
 
-rem ---- 4. The Apache site file: serve system\public on the web port ----
+rem ---- 5. The Apache site file: HTTPS on port 443, port 80 only sends browsers on to https:// ----
+rem write-vhost.ps1 checks it with Apache first and puts the old file back if Apache refuses it.
 echo.
 echo Writing the Apache site file...
-powershell -NoProfile -ExecutionPolicy Bypass -File "!HERE!write-vhost.ps1" -Path "!SITESDIR!\00-census.conf" -Root "%CENSUS_DIR%" -Port "%CENSUS_WEB_PORT%"
-if errorlevel 1 (
-    echo  FAILED to write !SITESDIR!\00-census.conf
-    set "SVC_RC=1"
-    goto :install_end
-)
-"!HTTPD!" -t -f "!HTTPDCONF!" >nul 2>&1
-if errorlevel 1 (
-    echo  FAILED: Apache does not accept its settings. The new site file was removed.
-    echo  To see the reason, open a Command Prompt and run:
+powershell -NoProfile -ExecutionPolicy Bypass -File "!HERE!write-vhost.ps1" -Path "!SITESDIR!\00-census.conf" -Root "%CENSUS_DIR%" -Port "%CENSUS_WEB_PORT%" -HttpsPort "%CENSUS_HTTPS_PORT%" -CertFile "!CERTDIR!\server.crt" -KeyFile "!CERTDIR!\server.key" -Httpd "!HTTPD!" -HttpdConf "!HTTPDCONF!"
+set "VHOST=!errorlevel!"
+if "!VHOST!"=="1" (
+    echo  FAILED: the Apache site file was not changed. Read the reason above.
+    echo  To see it again, open a Command Prompt and run:
     echo      "!HTTPD!" -t -f "!HTTPDCONF!"
-    del "!SITESDIR!\00-census.conf" >nul 2>&1
-    if exist "!SITESDIR!\00-census.conf.bak" move /y "!SITESDIR!\00-census.conf.bak" "!SITESDIR!\00-census.conf" >nul
+    call "!COMMON!" :log "site file FAILED, old one kept"
     set "SVC_RC=1"
     goto :install_end
 )
-echo  OK  !SITESDIR!\00-census.conf
+echo  OK  !SITESDIR!\00-census.conf ^(https on port %CENSUS_HTTPS_PORT%, port %CENSUS_WEB_PORT% only sends browsers on to https://^)
+call "!COMMON!" :log "site file ok (!VHOST!)"
 
-rem ---- 5. Register the two services (only if not there yet) ----
+rem ---- 6. Register the two services (only if not there yet) ----
 echo.
 echo Setting up the Windows services...
 if not "!HAVE_DB!"=="0" (
@@ -222,46 +249,78 @@ sc description %CENSUS_SVC_WEB% "Census system: web server (Apache from Laragon)
 echo  OK  %CENSUS_SVC_DB% and %CENSUS_SVC_WEB%: start with Windows, restart after a crash
 call "!COMMON!" :log "services registered and configured"
 
-rem ---- 6. Start them now (MySQL first) ----
-for %%S in (%CENSUS_SVC_DB% %CENSUS_SVC_WEB%) do (
-    sc query %%S | find "RUNNING" >nul
+rem ---- 7. Start them now (MySQL first) ----
+sc query %CENSUS_SVC_DB% | find "RUNNING" >nul
+if errorlevel 1 (
+    net start %CENSUS_SVC_DB% >nul
     if errorlevel 1 (
-        net start %%S >nul
-        if errorlevel 1 (
-            echo  FAILED to start %%S.
-            if "%%S"=="%CENSUS_SVC_WEB%" echo  Another program may be using port %CENSUS_WEB_PORT% ^(IIS, Skype, another web server^).
-            echo  Details: Windows Event Viewer, Windows Logs, Application.
-            set "SVC_RC=1"
-        ) else (
-            echo  OK  %%S started
-        )
+        echo  FAILED to start %CENSUS_SVC_DB%.
+        echo  Details: Windows Event Viewer, Windows Logs, Application.
+        set "SVC_RC=1"
     ) else (
-        echo  OK  %%S is running
-        if "!BIND!"=="2" if "%%S"=="%CENSUS_SVC_DB%" (
-            net stop %%S >nul
-            net start %%S >nul
-            echo  OK  %%S restarted for the new setting
-        )
+        echo  OK  %CENSUS_SVC_DB% started
     )
+) else (
+    echo  OK  %CENSUS_SVC_DB% is running
+    if "!BIND!"=="2" (
+        net stop %CENSUS_SVC_DB% >nul
+        net start %CENSUS_SVC_DB% >nul
+        echo  OK  %CENSUS_SVC_DB% restarted for the new setting
+    )
+)
+
+rem Apache reads the site file and the certificate only when it starts: restart it if it runs.
+sc query %CENSUS_SVC_WEB% | find "RUNNING" >nul
+if not errorlevel 1 net stop %CENSUS_SVC_WEB% >nul
+net start %CENSUS_SVC_WEB% >nul
+if errorlevel 1 (
+    echo  FAILED to start %CENSUS_SVC_WEB%.
+    echo  Another program may be using port %CENSUS_WEB_PORT% or %CENSUS_HTTPS_PORT% ^(IIS, Skype, VMware, another web server^).
+    echo  Details: !APACHEDIR!\logs\error.log and Windows Event Viewer, Windows Logs, Application.
+    set "SVC_RC=1"
+    if "!VHOST!"=="2" if exist "!SITESDIR!\00-census.conf.bak" (
+        copy /y "!SITESDIR!\00-census.conf.bak" "!SITESDIR!\00-census.conf" >nul
+        net start %CENSUS_SVC_WEB% >nul
+        if errorlevel 1 (
+            echo  The old site file was put back, but Apache still does not start.
+        ) else (
+            echo  The old site file was put back and Apache runs with it. HTTPS is NOT on yet.
+        )
+        call "!COMMON!" :log "apache did not start with the new site file; old one put back"
+    )
+) else (
+    echo  OK  %CENSUS_SVC_WEB% started with the HTTPS site
 )
 call "!COMMON!" :log "services start done, code !SVC_RC!"
 
-rem ---- 7. Laragon's own auto-start off ----
+rem ---- 8. Laragon's own auto-start off ----
 powershell -NoProfile -ExecutionPolicy Bypass -File "!HERE!laragon-autostart-off.ps1" -Ini "!LAR!\usr\laragon.ini"
 
-rem ---- 8. Does the site answer? ----
+rem ---- 9. Does the site answer over HTTPS, and does http:// jump there? ----
+set "HTTPSURL=https://localhost/"
+if not "%CENSUS_HTTPS_PORT%"=="443" set "HTTPSURL=https://localhost:%CENSUS_HTTPS_PORT%/"
 echo.
-echo Checking that http://localhost:%CENSUS_WEB_PORT%/ shows the login page...
-powershell -NoProfile -ExecutionPolicy Bypass -File "!HERE!check-site.ps1" -Url "http://localhost:%CENSUS_WEB_PORT%/"
+echo Checking that !HTTPSURL! shows the login page with a trusted certificate...
+powershell -NoProfile -ExecutionPolicy Bypass -File "!HERE!check-site.ps1" -Url "!HTTPSURL!" -ExpectHttps
 if errorlevel 1 (
-    echo  FAILED: the web page did not show the login page.
+    echo  FAILED: the web page did not show the login page over HTTPS.
     echo  Look in Apache's error log: !APACHEDIR!\logs\error.log
     echo  Then run install.bat again.
-    call "!COMMON!" :log "site check FAILED"
+    call "!COMMON!" :log "https site check FAILED"
     set "SVC_RC=1"
 ) else (
-    echo  OK  http://localhost:%CENSUS_WEB_PORT%/ shows the login page
-    call "!COMMON!" :log "site check ok"
+    echo  OK  !HTTPSURL! shows the login page
+    call "!COMMON!" :log "https site check ok"
+)
+echo Checking that http://localhost:%CENSUS_WEB_PORT%/ jumps to https://...
+powershell -NoProfile -ExecutionPolicy Bypass -File "!HERE!check-site.ps1" -Url "http://localhost:%CENSUS_WEB_PORT%/" -ExpectHttps
+if errorlevel 1 (
+    echo  FAILED: http://localhost:%CENSUS_WEB_PORT%/ did not end on the https:// login page.
+    call "!COMMON!" :log "http redirect check FAILED"
+    set "SVC_RC=1"
+) else (
+    echo  OK  http://localhost:%CENSUS_WEB_PORT%/ jumps to https://
+    call "!COMMON!" :log "http redirect check ok"
 )
 
 echo.

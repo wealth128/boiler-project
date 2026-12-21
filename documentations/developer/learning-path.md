@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Version** | Document 1.0 · for system v1.0.0 |
-| **Date** | 2026-12-20 |
+| **Date** | 2026-12-21 |
 | **For** | Someone who wants to maintain this system and is new to one or more of its tools |
 
 Learn in this order. After each part, read the named files and do the small exercise. Do the exercises on your own branch on a development PC, and throw the branch away afterwards. Paths are inside `system/`.
@@ -26,10 +26,9 @@ Learn in this order. After each part, read the named files and do the small exer
 | 14 | **Reports, Excel and PDF** | <https://docs.laravel-excel.com>, <https://github.com/barryvdh/laravel-dompdf> | `app/Services/ReportBuilder.php`, `app/Services/ReportSections.php`, `app/Exports/Reports/` | Explain "Patients" and "Visits" from the code |
 | 15 | **Commands and the scheduler** | <https://laravel.com/docs/artisan>, <https://laravel.com/docs/scheduling> | `routes/console.php`, `app/Console/Commands/` | List what runs every night |
 | 16 | **Running it on Windows** | <https://laravel.com/docs/deployment> | [../handover/deployment-steps.md](../handover/deployment-steps.md), `scripts/windows/` | Install it on a spare PC with [../handover/spare-pc-test.md](../handover/spare-pc-test.md) |
+| 17 | **HTTPS and certificates** | <https://developer.mozilla.org/en-US/docs/Web/Security/Transport_Layer_Security>, <https://www.php.net/manual/en/book.openssl.php>, <https://httpd.apache.org/docs/2.4/ssl/> | `app/Services/HttpsCertificates.php`, `scripts/windows/write-vhost.ps1`, `scripts/windows/office-pc/trust-certificate.bat` | Say why `renew-cert.bat` needs nothing on the office PCs, and what a new hospital certificate authority would need |
 
 Other tools in the code, when you meet them: Fortify (login) <https://laravel.com/docs/fortify>, Wayfinder (route helpers) <https://github.com/laravel/wayfinder>, shadcn/ui (the basic parts in `components/ui`) <https://ui.shadcn.com/docs>, Vite+ (the build) <https://viteplus.dev>.
-
-> **HTTPS – added in step 7h:** a row about certificates.
 
 ## You are ready when you can
 

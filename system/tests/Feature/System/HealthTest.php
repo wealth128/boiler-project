@@ -112,6 +112,12 @@ function healthyServer(object $test, array $fake = []): void
         {
             return $this->fake['speed'] ?? ['problems' => [], 'warnings' => []];
         }
+
+        // Step 7h: the certificate itself is tested in tests/Feature/Https/HttpsHealthTest.php.
+        protected function httpsHealth(): array
+        {
+            return $this->fake['https'] ?? ['status' => HealthChecker::OK, 'detail' => 'Valid until 25-Mar-2029, for census-server.', 'todo' => 'Nothing to do.'];
+        }
     });
 }
 
@@ -170,15 +176,16 @@ it('lists every check with a result and one "what to do" line', function () {
         ->assertInertia(fn (Assert $page) => $page
             ->component('system/health')
             ->where('overall', 'ok')
-            ->has('checks.data', 17)
-            ->where('counts', ['problem' => 0, 'warning' => 0, 'ok' => 17, 'total' => 17])
+            ->has('checks.data', 18)
+            ->where('counts', ['problem' => 0, 'warning' => 0, 'ok' => 18, 'total' => 18])
             ->where('checks.data.0.key', 'database')
             ->where('checks.data.0.status', 'ok')
-            ->where('checks.data.7.key', 'speed')
-            ->where('checks.data.11.key', 'mysql_client')
-            ->where('checks.data.15.key', 'audit_cleanup')
-            ->where('checks.data.16.key', 'version')
-            ->where('checks.data.16.detail', '1.2.3.')
+            ->where('checks.data.7.key', 'https')
+            ->where('checks.data.8.key', 'speed')
+            ->where('checks.data.12.key', 'mysql_client')
+            ->where('checks.data.16.key', 'audit_cleanup')
+            ->where('checks.data.17.key', 'version')
+            ->where('checks.data.17.detail', '1.2.3.')
             ->has('checks.data.0.todo'));
 });
 
@@ -455,6 +462,15 @@ it('MySQL root password Problem makes census:health fail and shows on the page',
 
     $this->actingAs(userWithRole('admin'))->get('/system/health')
         ->assertInertia(fn (Assert $page) => $page->where('overall', 'problem'));
+});
+
+it('HTTPS certificate: a Problem makes census:health fail and shows what to do', function () {
+    healthyServer($this, ['https' => ['status' => HealthChecker::PROBLEM, 'detail' => 'The server certificate expired on 01-Jan-2029. Browsers show a warning instead of the Log in page.', 'todo' => 'Tell IT: run renew-cert.bat on the server. The office PCs need nothing.']]);
+
+    $this->artisan('census:health')
+        ->expectsOutputToContain('PROBLEM  HTTPS certificate: The server certificate expired on 01-Jan-2029.')
+        ->expectsOutputToContain('What to do: Tell IT: run renew-cert.bat on the server.')
+        ->assertFailed();
 });
 
 it('system version: shown from the config', function () {

@@ -2,8 +2,8 @@
 
 | | |
 |---|---|
-| **Version** | Document 1.0 · for system v1.0.0 |
-| **Date** | 2026-10-26 |
+| **Version** | Document 1.1 · for system v1.0.0 |
+| **Date** | 2026-12-21 |
 | **For** | The System custodian (an Admin-office person, no IT knowledge needed) and the technician who helps them |
 
 Other custodian documents: [Start here](start-here.md) · [Custodian card](custodian-card.md) · [Troubleshooting](troubleshooting.md) · [Recovery guide](recovery-guide.md) · [Downtime procedure](downtime-procedure.md) · [Requirements](../handover/requirements.md)
@@ -46,10 +46,10 @@ They are in the folder `system\scripts\windows\` on the **server PC**. Always us
 | `restore.bat` | Puts a backup back. **Everything encoded after that backup is lost.** | After a broken server, or to practise. | Technician |
 | `reset-admin-password.bat` | Gives the Admin a new temporary password. | The Admin forgot their password. | Custodian |
 | `uninstall-tasks.bat` | Removes the automatic task, the two Windows services and the firewall rules. The system stops working until `install.bat` is run again. It never touches your data. | **Only when the technician tells you to.** | Technician |
+| `renew-cert.bat` | Makes a new server certificate for HTTPS and restarts the web server. The office PCs need nothing. | System health says the certificate ends soon or expired, or the server's name or IP address changed (see *HTTPS*). | Custodian |
+| `trust-certificate.bat` | Makes **an office PC** trust the hospital certificate and puts a shortcut to the system on its desktop. It is **not** in this folder: `install.bat` puts it in `system\for-office-pcs`, which you copy to a USB stick. | Once on every office PC, and on every new office PC (see *HTTPS*). | Custodian |
 
-> **HTTPS – added in step 7h:** this table gets two more files, `renew-cert.bat` (new server certificate) and `trust-certificate.bat` (run once on each office PC).
-
-Three more files are in the same folder (`_common.bat`, `_services.bat`, `run-scheduler.bat`, plus some `.ps1` files). **Do not open them.** The other files and the Windows task use them.
+Three more files are in the same folder (`_common.bat`, `_services.bat`, `run-scheduler.bat`, plus some `.ps1` files and the folder `office-pc`, from which `install.bat` makes `for-office-pcs`). **Do not open them.** The other files and the Windows task use them.
 
 ### How to run a file
 
@@ -86,10 +86,8 @@ The steps are in *First install* below. What you see, in order:
 
 1. The window checks this PC. Every line is " OK   ..." or " FIX  ...". A FIX line has a "What to do:" line under it. Nothing is changed while there is a FIX. The window says "N item(s) need attention. Nothing was changed on this PC." Fix it, run the file again. (The window names `documentations\handover\requirements.md`. That is the document [Requirements](../handover/requirements.md).)
 2. When everything is fine it says "This PC has everything the install needs."
-3. It asks you to start Laragon once, then to close it. Then it sets up the Windows services, the scheduler task, the firewall rules, and runs one real backup.
-4. At the end it prints the address for the office PCs.
-
-> **HTTPS – added in step 7h:** the install also creates the certificate and the address printed at the end starts with https://.
+3. It asks you to start Laragon once, then to close it. Then it makes the HTTPS certificates ("Making the HTTPS certificates..."), sets up the Windows services, the scheduler task, the firewall rules, and runs one real backup.
+4. At the end it prints the address for the office PCs. It starts with `https://`. Under it, the window says where the folder `for-office-pcs` is: each office PC runs `trust-certificate.bat` from it once (see *HTTPS*).
 
 ### health.bat (the check)
 
@@ -132,12 +130,10 @@ Once the install is done, you do not start or stop anything.
 | **Database (MySQL)** | Windows service **CensusMySQL** | Starts with Windows, with nobody logged in. Windows restarts it by itself after a crash (3 tries, one minute apart). |
 | **Web server (Apache)** | Windows service **CensusApache** | The same. It shows the system to the office PCs. |
 | **Scheduler** | Windows task **Census - Scheduler**, every minute, with nobody logged in | It starts the jobs in the next table. If it stops, the red bar "Automatic tasks are not running" appears. |
-| **Firewall rules** | **Census - Web (local network only)** and **Census - Block MySQL from outside** | The web port is open to the hospital network only. The database port is blocked from outside. |
+| **Firewall rules** | **Census - Web (local network only)** and **Census - Block MySQL from outside** | The web ports are open to the hospital network only: 443 (HTTPS) and 80 (it only sends the browser on to `https://`). The database port is blocked from outside. |
 
 > **Never click Start All in Laragon on this server. The system starts by itself.**
 > Laragon is only used once, at the first install. If someone clicks Start All, Laragon tries to start its own copy of MySQL and Apache and they fight with the services for the same ports. If that happened: in Laragon click **Stop All**, then **Exit**, then see *After a restart the site does not open* in [Troubleshooting](troubleshooting.md).
-
-> **HTTPS – added in step 7h:** the firewall rule also opens port 443 (HTTPS) to the hospital network, and port 80 only sends visitors on to https://.
 
 **The jobs the scheduler runs** (all times are Philippine time, Asia/Manila):
 
@@ -175,26 +171,26 @@ You need: the server PC with everything in [Requirements](../handover/requiremen
 
 1. On the server PC, open the `system\scripts\windows` folder.
 2. Right-click `install.bat`. Choose **Run as administrator**. Click **Yes**.
-3. If it says it cannot find Laragon's `php.exe`, open the Laragon folder, then `bin`, then `php`, then the newest `php-8.4` (or newer) folder. Copy the full path of `php.exe` and paste it in the window. (The window says "php-8.3 folder". Use the newest folder you have: PHP 8.4.1 or newer is needed.)
+3. If it says it cannot find Laragon's `php.exe`, open the Laragon folder, then `bin`, then `php`, then the newest `php` folder (`php-8.4` or newer). Copy the full path of `php.exe` and paste it in the window. PHP 8.4.1 or newer is needed.
 4. The window first checks this PC against the requirements list and prints OK or FIX for each item. If anything says **FIX**, nothing has been changed yet. Do what the line says (details in [Requirements](../handover/requirements.md)), then run `install.bat` again.
 5. Next the window asks you to open Laragon and click **Start All** (MySQL must run for the install). Do it, then press any key. This is the only time you use Start All.
 6. Answer the questions. The MySQL root password is typed hidden. It is used once and never saved. If MySQL has no root password yet, you must set one now (see *About the MySQL root password* below). For the backup folder, see *About the backup folder* below.
 7. If a line says **FIX**, do what the line says. Then run `install.bat` again.
 8. When asked for the Admin and System Admin names, type them. The window then shows two **temporary passwords, once**. Write them down and put them in the sealed envelope. They cannot be shown again.
-9. The window now asks you to **close Laragon**: click **Stop All**, then Exit. Do it, then press any key. The install then makes MySQL and Apache Windows services, sets them to start with Windows and restart after a crash, makes the web server show the system on the web port, and checks that `http://localhost/` shows the login page. If a file Laragon should have made is missing, it says so and tells you what to do (usually: open Laragon once, click Start All, then Stop All, close it, and run `install.bat` again).
+9. The window now asks you to **close Laragon**: click **Stop All**, then Exit. Do it, then press any key. The install then makes the HTTPS certificates (see *HTTPS*), makes MySQL and Apache Windows services, sets them to start with Windows and restart after a crash, makes the web server show the system over HTTPS (port 443, while port 80 only sends browsers on to `https://`), and checks that `https://localhost/` shows the login page and that `http://localhost/` jumps there. If a file Laragon should have made is missing, it says so and tells you what to do (usually: open Laragon once, click Start All, then Stop All, close it, and run `install.bat` again).
 10. If the backups go to the backup PC, Windows asks for the Windows account that can write there, and its password. Type them. **Use an account whose password never expires**, made only for this job. If its password is changed later, backups stop until you run `install.bat` again and type the new password.
 11. The install then runs one real backup through the automatic task and shows whether it worked. It must say "The task ran a real backup and it worked."
-12. At the end the window prints the address for the office PCs, for example `http://CENSUS-SERVER/`. Write it on a card next to each office PC. It also prints the same address with the server's number (for example `http://192.168.1.20/`): use that one if the name does not work.
-13. Double-click `health.bat` (as administrator). Every line must say OK. A Warning is fine for now (see *Right after the first install* below). A Problem needs fixing.
-14. From one office PC, open the address and log in with the Admin's temporary password. The system asks for a new password.
-
-> **HTTPS – added in step 7h:** the address in step 12 starts with https://, and each office PC runs `trust-certificate.bat` once so the browser does not say "Not secure".
+12. At the end the window prints the address for the office PCs, for example `https://CENSUS-SERVER/`. Write it on a card next to each office PC. It also prints the same address with the server's number (for example `https://192.168.1.20/`): use that one if the name does not work. Below them it prints where the folder `for-office-pcs` is (`system\for-office-pcs`).
+13. Copy the folder `for-office-pcs` to a USB stick. On **each office PC**, run `trust-certificate.bat` from it once (see *HTTPS*, *A new office PC*). It makes the browser trust the server and puts the shortcut **Patient Encoding and Reports** on the desktop.
+14. Double-click `health.bat` (as administrator). Every line must say OK. A Warning is fine for now (see *Right after the first install* below). A Problem needs fixing.
+15. From one office PC, open the shortcut and log in with the Admin's temporary password. The browser shows a lock and no "Not secure". The system asks for a new password.
 
 **Right after the first install,** System health shows these Warnings until the first night has passed:
 - **Audit log clean-up** says "The clean-up of old audit entries has not run yet. It runs every day at 04:30." It turns OK after 04:30.
 - **Test restore of backups** says "No test restore has been done yet." Open **Backups** and click **Run test restore now**.
 - **Copy to USB** says "No backup has been copied to a USB drive yet." Do the first *Copy to USB*.
-- **Speed settings** may say "The log level is debug." (see *Speed settings* below: the technician must set `LOG_LEVEL=warning`).
+
+(The install writes `LOG_LEVEL=warning` itself, so **Speed settings** no longer says "The log level is debug." on a new server. A server installed before that: run `install.bat` again once.)
 
 **About the backup folder.** The install asks for the backup folder. It is saved as `BACKUP_PATH` in the settings file (`.env`). Use one of these:
 - **A shared folder on the backup PC**, for example `//BACKUP-PC/census-backups`. This is the best choice.
@@ -254,7 +250,7 @@ A backup counts only when **both** files were written. The system keeps **30 day
 
 **Backup files hold all patient data.** They are never downloaded to an office PC. They stay in the backup folder and on the USB drive.
 
-> **HTTPS – added in step 7h:** the backup folder also holds a copy of the hospital's certificate authority files, so a new server can reuse them.
+**The folder `https-ca` in the backup folder** holds a copy of the hospital certificate (`census-ca.crt`) and its secret key (`census-ca.key`). `install.bat` puts it there once. A new server takes it from there, so the office PCs need nothing (see *HTTPS*). **Do not delete it.** The 30-day clean-up never touches it, and **Copy to USB** never copies it (the key must not travel on a USB drive). Keep the backup folder shared with the server's backup account only, as it already must be for the patient data.
 
 ### The Backups page
 
@@ -309,9 +305,11 @@ The Admin sees red and yellow bars at the top of every page. **Only the Admin se
 | **Red** | "Audit log clean-up failed: ..." (then the reason) | The 04:30 clean-up could not write its archive file. Nothing was deleted. | Entry *Red bar: Audit log clean-up failed* |
 | **Yellow** | "The weekly USB copy is overdue (last: 14-Oct-2026). Plug the USB into the server and click "Copy to USB" on Backups." | No USB copy for more than 8 days (or never: "last: never"). | Do the weekly *Copy to USB*. Entry *Yellow bar: the weekly USB copy is overdue* |
 | **Yellow** | "The monthly test restore is overdue (last: 14-Sep-2026). Open Backups and click "Run test restore now"." | No passed test restore for more than 35 days (or never). | Click **Run test restore now**. Entry *Yellow bar: the monthly test restore is overdue* |
+| **Yellow** | "The HTTPS certificate ends on 25-Mar-2029 (in 30 days). Tell IT to run renew-cert.bat on the server." + link **Open System health** | The server certificate ends within 30 days. | Run `renew-cert.bat` on the server (see *HTTPS*). |
+| **Red** | "The HTTPS certificate expired on 25-Mar-2029. Browsers show a warning. Tell IT to run renew-cert.bat on the server." + link **Open System health** | The server certificate has ended. Browsers show "Your connection is not private". | Run `renew-cert.bat` now. Entry *The certificate expired* in [Troubleshooting](troubleshooting.md) |
 
 **How the bars behave:**
-- On the **Backups** page the backup bars are not repeated: the page shows the same messages in full under **Status**. The scheduler bar still shows there.
+- On the **Backups** page the backup bars are not repeated: the page shows the same messages in full under **Status**. The scheduler bar and the HTTPS certificate bar still show there.
 - On the **System health** page the bars have no x.
 - **The x hides a bar in your browser only. Nothing changes on the server.** A yellow bar comes back the next day. A red bar comes back the next time you sign in. Any bar comes back at once if its text changes. Closing a bar never fixes a problem and never marks a job as done.
 - A bar can take up to **1 minute** to appear or to go away. It goes away at once after a backup, a test restore, a USB copy, a clean-up, or the scheduler running again.
@@ -321,7 +319,7 @@ The Admin sees red and yellow bars at the top of every page. **Only the Admin se
 
 ## System health
 
-**System health** (left menu, under Administration) lists 17 checks. Each is **OK**, **Warning** or **Problem**.
+**System health** (left menu, under Administration) lists 18 checks. Each is **OK**, **Warning** or **Problem**.
 
 ![System health: problems first, then warnings, then OK](../screenshots/admin-system-health.png)
 
@@ -495,7 +493,7 @@ For a server that died, use the [Recovery guide](recovery-guide.md). To move on 
 7. Give the new server the old server's fixed IP address, or tell every office PC the new address.
 8. After one week with no problems, wipe the old server's disk. It holds patient data.
 
-> **HTTPS – added in step 7h:** the new server reuses the certificate authority copy from the backup folder, so the office PCs need nothing. If the server's name or number changed, run `renew-cert.bat`.
+**HTTPS on the new server.** With the same backup folder, `install.bat` takes the hospital certificate from the folder `https-ca` there ("The hospital certificate authority was taken from the backup folder. Office PCs that trusted it before need nothing."), so the office PCs need nothing. It makes a server certificate with the new server's own name and IP addresses. If the new server has a **different name**, the desktop shortcuts on the office PCs still point to the old name: run `trust-certificate.bat` from the new `for-office-pcs` folder on each office PC once (it makes a new shortcut), or give the new server the old name. If you changed the name or IP address **after** the install, run `renew-cert.bat`.
 
 ---
 
@@ -540,6 +538,62 @@ The printed, step-by-step version for the offices is the [Downtime procedure](do
 
 ---
 
+## HTTPS
+
+The system is opened with **https://** (for example `https://CENSUS-SERVER/`). The browser shows a **lock** next to the address. What is typed (also passwords and patient names) travels across the hospital network scrambled, so another PC on the network cannot read it. Port 80 (`http://`) only sends the browser on to `https://`, so an old `http://` shortcut still works.
+
+![The Log in page over https: the lock next to the address, no "Not secure"](../screenshots/custodian-https-lock.png)
+
+**How it works.** There are two certificates. Both are made by `install.bat` (with the command `php artisan census:certificate`), on the server, with no internet and no IT.
+
+| Part | What it is | Where it is | How long it lasts |
+|---|---|---|---|
+| **The hospital certificate** (a "certificate authority") | The hospital's own stamp. Each office PC trusts it once, with `trust-certificate.bat`. | On the server: `system\storage\app\https\census-ca.crt` and its key `census-ca.key`. A copy in the backup folder, `https-ca`. | 10 years |
+| **The server certificate** | Proves to the browsers that this is the real server. It carries the hospital's stamp, the server's name, `localhost` and the server's IP addresses. | `system\storage\app\https\server.crt` and its key `server.key` | 825 days (about 2 years and 3 months) |
+| **The folder `for-office-pcs`** | `trust-certificate.bat`, the hospital certificate (`census-ca.crt`), `server-address.txt`, `find-server.ps1` (used by the .bat) and `READ-ME.txt`. **Nothing secret.** | `system\for-office-pcs` on the server. Made again by `install.bat` and `renew-cert.bat`. | |
+
+**The two key files are secret.** With `census-ca.key` or `server.key` someone could pretend to be the server. Only Administrators and the web server can open the folder `storage\app\https` (`install.bat` sets this). Never copy the keys anywhere else, never e-mail them. The copy in the backup folder is protected like the backups.
+
+### A new office PC (Custodian)
+
+1. Copy `system\for-office-pcs` from the server to a USB stick once. Keep the stick with the custodian card.
+2. On the office PC, open the folder on the USB stick. Right-click `trust-certificate.bat`. Choose **Run as administrator**. Click **Yes**.
+3. The window says "OK  This PC trusts the hospital certificate (Chrome and Edge).", then "OK  https://census-server/ opens with no warning." and "OK  Desktop shortcut "Patient Encoding and Reports" opens https://census-server/". If Firefox is installed it also says "OK  Firefox uses the same list. Close Firefox and open it again once."
+4. Press any key to close. Open the new desktop shortcut **Patient Encoding and Reports**. The Log in page shows a lock and no "Not secure".
+
+Running it again is safe. If the window says "NOTE  The system did not answer just now.", the certificate is installed anyway: check that the server is on and the PC is on the hospital network, then try the shortcut. If the browser still says "Not secure", see [Troubleshooting](troubleshooting.md), entry 2.
+
+![trust-certificate.bat on an office PC: three OK lines](../screenshots/custodian-trust-certificate.png)
+
+### Renewing the server certificate (`renew-cert.bat`)
+
+**When:** System health shows a Warning on **HTTPS certificate** 60 days before the server certificate ends ("The server certificate ends on 25-Mar-2029, in 60 days."). From 30 days before, the Admin also sees a yellow bar. Once it has ended the bar is red and the browsers show a warning instead of the Log in page. Also after the server's **computer name or IP address changed** (System health then shows a Problem: "This server is now called ..." or "The certificate does not have this server's address ...").
+
+1. On the server PC, right-click `renew-cert.bat`. Choose **Run as administrator**. Click **Yes**.
+2. It says "OK  A new server certificate was made (you asked for a new one)." with the end date and the names, then "OK  CensusApache restarted" and "OK  https://localhost/ shows the login page with the new certificate".
+3. **The office PCs need nothing**: they trust the hospital certificate, and that stays the same.
+4. Open **System health**: **HTTPS certificate** is OK again. The yellow bar goes away at once.
+
+After a **new computer name**, the desktop shortcuts on the office PCs still point to the old name. Run `trust-certificate.bat` from the new `for-office-pcs` folder on each office PC once: it makes a new shortcut.
+
+**Another name for the server (Technician).** If IT gives the server a second name on the network (for example `census-server`), add it to `.env` as `HTTPS_EXTRA_NAMES=census-server` (several names separated by commas), run `php artisan optimize`, then `renew-cert.bat`.
+
+### A new server
+
+With the same backup folder, `install.bat` takes the hospital certificate from the folder `https-ca` there: "OK  The hospital certificate authority was taken from the backup folder. Office PCs that trusted it before need nothing." Only when there is no copy does it make a new one: "NEW  A hospital certificate authority was made (valid 10 years). Every office PC must run trust-certificate.bat once." Then do exactly that, with the new `for-office-pcs` folder.
+
+### Ten years after the first install
+
+The hospital certificate itself lasts 10 years. A server certificate never lasts longer than the hospital certificate, so in its last years System health asks for `renew-cert.bat` sooner. In the hospital certificate's last month, `renew-cert.bat` makes a new hospital certificate ("NEW  A hospital certificate authority was made ...") and every office PC must run the new `trust-certificate.bat` once.
+
+### What not to do
+
+- **Never click "Advanced" and "Continue" (or "Proceed") on a certificate warning.** The warning means this PC does not trust the server yet, or the certificate is wrong or ended. See [Troubleshooting](troubleshooting.md), entries 2, *Wrong name or number in the certificate* and *The certificate expired*.
+- Do not delete the folder `storage\app\https` on the server or `https-ca` in the backup folder.
+- Do not give the office PCs anything but the `for-office-pcs` folder. The key files never leave the server and the backup folder.
+
+---
+
 ## Security settings in the server file (`.env`)
 
 These are set once at install and are checked by **System health** ("Safe settings"). **(Technician)** Change them only with the technician, then run `php artisan census:install --repair` to rebuild the caches.
@@ -548,9 +602,9 @@ These are set once at install and are checked by **System health** ("Safe settin
 |---|---|---|
 | `APP_ENV` | `production` | Turns off developer tools. With `production` the system has no `/storage/...` address and no developer pages at all. |
 | `APP_DEBUG` | `false` | A server error shows the plain "Something went wrong" page. Never a stack trace, SQL or file path. If this is `true`, **System health** shows a red problem. |
-| `SESSION_SECURE_COOKIE` | `false` while the system runs on plain HTTP. `true` the day HTTPS is switched on. | With `true` the browser sends the login cookie only over HTTPS. **Never set it to `true` on plain HTTP: nobody could log in.** |
-
-> **HTTPS – added in step 7h:** `SESSION_SECURE_COOKIE=true` is written by the install when HTTPS is on, and `APP_URL` starts with https://.
+| `SESSION_SECURE_COOKIE` | `true`. `install.bat` writes it (with HTTPS). `false` only on a development PC that runs on plain `http://`. | With `true` the browser sends the login cookie only over HTTPS. **Never set it to `true` on plain HTTP: nobody could log in.** If it is `false` on the server, System health shows a Warning on **HTTPS certificate**. |
+| `APP_URL` | `https://` and the server's computer name, for example `https://census-server`. `install.bat` writes it. | The server's own address. Pages and redirects use the address the browser typed, so the name or the IP address both work. |
+| `HTTPS_EXTRA_NAMES` | Empty, or other names IT gave the server, separated by commas (for example `census-server`) | They are added to the server certificate. After a change: `php artisan optimize`, then `renew-cert.bat`. |
 
 Always on, not settable (so a wrong value in `.env` cannot weaken them):
 - The login cookie is **HttpOnly** (page scripts cannot read it) and **SameSite=Lax** (other sites cannot use it).
@@ -599,7 +653,7 @@ For a Warning the page says "Tell IT: see "Speed settings" in the operations gui
 | OPcache | On, with the `php.ini` lines below | Without it PHP reads and compiles about 1,500 program files on every click. |
 | Laravel caches | Built: `php artisan optimize` (config, routes, views and events) | `install.bat` and `update.bat` build them. Run `php artisan optimize` again after any change to `.env`. |
 | `APP_DEBUG` | `false` | Also a safety setting (see *Security settings in the server file*). Debug mode is slower too. |
-| `LOG_LEVEL` | `warning` (never `debug`) | `debug` writes many lines on every click. The install copies the example file, which says `debug`: **the technician sets `LOG_LEVEL=warning` in `.env` once, then runs `php artisan optimize`.** |
+| `LOG_LEVEL` | `warning` (never `debug`) | `debug` writes many lines on every click. `install.bat` writes `warning`. On a server installed before it did, run `install.bat` again once: it changes `debug` to `warning`. |
 | `public\hot` | Must **not** exist | It is a developer file. If it is there, pages look for a developer server and do not load. System health shows a **Problem**; delete the file. |
 | Windows power plan | **High performance** (see below) | On "Balanced", Windows moves background programs such as the web server to the slow, power-saving cores of the processor. On the developer's laptop this made every page 2 to 4 times slower. |
 

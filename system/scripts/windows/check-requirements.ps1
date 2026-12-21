@@ -4,6 +4,7 @@
 param(
     [Parameter(Mandatory = $true)][string]$Php,
     [string]$Port = '80',
+    [string]$HttpsPort = '443',
     [string]$WebService = 'CensusApache',
     [string]$SystemDir = $PSScriptRoot
 )
@@ -87,20 +88,20 @@ if (-not $ver -or $code -ne 0) {
     else { Show-Fix 'This PHP is the Non Thread Safe build. Apache cannot use it.' 'Download the Thread Safe x64 zip of PHP 8.4 or newer (see documentations\handover\requirements.md, "Adding PHP to Laragon").' }
 }
 
-# 7. The web port is free (or already ours)
-try {
-    $svc = Get-Service -Name $WebService -ErrorAction SilentlyContinue
-    if ($svc) { Show-Ok "The web server service $WebService is already installed" }
-    else {
-        $listen = @(Get-NetTCPConnection -State Listen -LocalPort ([int]$Port) -ErrorAction SilentlyContinue)
-        if ($listen.Count -eq 0) { Show-Ok "Port $Port is free" }
-        else {
-            $name = (Get-Process -Id $listen[0].OwningProcess -ErrorAction SilentlyContinue).ProcessName
-            if ($name -eq 'httpd') { Show-Note "Laragon's Apache is running on port $Port. You will be asked to close Laragon later in the install." }
-            else { Show-Fix "Port $Port is used by another program ($name)." "Stop that program. Common ones: IIS (service World Wide Web Publishing Service), Skype, another web server. Then run install.bat again." }
-        }
-    }
-} catch { Show-Note "Could not check port ${Port}: $($_.Exception.Message)" }
+# 7. The web ports are free (or already ours): 80 (only sends browsers on to https://) and 443 (HTTPS)
+$svc = Get-Service -Name $WebService -ErrorAction SilentlyContinue
+if ($svc) { Show-Ok "The web server service $WebService is already installed" }
+foreach ($p in @($Port, $HttpsPort)) {
+    try {
+        $listen = @(Get-NetTCPConnection -State Listen -LocalPort ([int]$p) -ErrorAction SilentlyContinue)
+        $name = $null
+        if ($listen.Count -gt 0) { $name = (Get-Process -Id $listen[0].OwningProcess -ErrorAction SilentlyContinue).ProcessName }
+        if ($listen.Count -eq 0) { Show-Ok "Port $p is free" }
+        elseif ($name -eq 'httpd' -and $svc) { Show-Ok "Port $p is used by the system's own web server" }
+        elseif ($name -eq 'httpd') { Show-Note "Laragon's Apache is running on port $p. You will be asked to close Laragon later in the install." }
+        else { Show-Fix "Port $p is used by another program ($name)." "Stop that program. Common ones: IIS (service World Wide Web Publishing Service), Skype, VMware (port 443), another web server. Then run install.bat again." }
+    } catch { Show-Note "Could not check port ${p}: $($_.Exception.Message)" }
+}
 
 Write-Host ''
 if ($script:fixes -gt 0) {

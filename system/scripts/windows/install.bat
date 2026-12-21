@@ -3,7 +3,8 @@ setlocal EnableDelayedExpansion
 rem First install on a server PC. Safe to run again.
 rem Thin wrapper: the system itself is set up by php artisan census:install.
 rem After that this file makes the Windows parts: MySQL and Apache as services
-rem that start with Windows, the site on the web port, the scheduler task and
+rem that start with Windows, the HTTPS certificates and the site (https on port
+rem 443, port 80 only sends browsers on to https://), the scheduler task and
 rem the firewall rules. Right-click, "Run as administrator".
 call "%~dp0_common.bat" :start install
 if errorlevel 1 (
@@ -14,7 +15,7 @@ call "%~dp0_common.bat" :names
 
 rem ---- Before anything changes: is this PC ready? (documentations\handover\requirements.md) ----------
 echo.
-powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0check-requirements.ps1" -Php "%CENSUS_PHP%" -Port %CENSUS_WEB_PORT% -WebService %CENSUS_SVC_WEB% -SystemDir "%CENSUS_DIR%"
+powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0check-requirements.ps1" -Php "%CENSUS_PHP%" -Port %CENSUS_WEB_PORT% -HttpsPort %CENSUS_HTTPS_PORT% -WebService %CENSUS_SVC_WEB% -SystemDir "%CENSUS_DIR%"
 if errorlevel 1 (
     echo.
     echo Fix the items marked FIX above ^(documentations\handover\requirements.md explains each one^), then run install.bat again.
@@ -37,6 +38,13 @@ if errorlevel 1 (
 )
 
 rem ---- 1. The system itself ------------------------------------------------
+rem A copied folder can carry Windows' read-only mark. Windows ignores it on folders,
+rem but PHP then thinks storage cannot be written. Clear it (the files are not changed).
+attrib -R "%CENSUS_DIR%\storage" /S /D >nul 2>&1
+attrib -R "%CENSUS_DIR%\storage" >nul 2>&1
+attrib -R "%CENSUS_DIR%\bootstrap\cache" /S /D >nul 2>&1
+attrib -R "%CENSUS_DIR%\bootstrap\cache" >nul 2>&1
+
 set "REPAIR="
 findstr /b /c:"APP_KEY=base64:" "%CENSUS_DIR%\.env" >nul 2>&1
 if not errorlevel 1 (
@@ -46,7 +54,7 @@ if not errorlevel 1 (
     set "REPAIR=--repair"
 )
 echo.
-"%CENSUS_PHP%" artisan census:install !REPAIR!
+"%CENSUS_PHP%" artisan census:install !REPAIR! --https=%COMPUTERNAME%
 set "RC=!errorlevel!"
 call "%~dp0_common.bat" :log "census:install !REPAIR! ended with code !RC!"
 if not "!RC!"=="0" (
@@ -56,7 +64,7 @@ if not "!RC!"=="0" (
     goto :done
 )
 
-rem ---- 2. MySQL and Apache as Windows services, and the site -------------------
+rem ---- 2. MySQL and Apache as Windows services, the HTTPS certificates and the site ----
 call "%~dp0_services.bat" :install
 if not "!SVC_RC!"=="0" (
     echo.
@@ -146,12 +154,12 @@ echo.
 echo Setting up the firewall rules...
 netsh advfirewall firewall delete rule name="%CENSUS_FW_WEB%" >nul 2>&1
 netsh advfirewall firewall delete rule name="%CENSUS_FW_DB%" >nul 2>&1
-netsh advfirewall firewall add rule name="%CENSUS_FW_WEB%" dir=in action=allow protocol=TCP localport=%CENSUS_WEB_PORT% remoteip=LocalSubnet profile=any >nul
+netsh advfirewall firewall add rule name="%CENSUS_FW_WEB%" dir=in action=allow protocol=TCP localport=%CENSUS_WEB_PORT%,%CENSUS_HTTPS_PORT% remoteip=LocalSubnet profile=any >nul
 if errorlevel 1 (
     echo FAILED to add the web rule.
     set "RC=1"
 ) else (
-    echo OK  Port %CENSUS_WEB_PORT% is open to the local network only.
+    echo OK  Ports %CENSUS_HTTPS_PORT% ^(HTTPS^) and %CENSUS_WEB_PORT% ^(only sends browsers on to https://^) are open to the local network only.
 )
 netsh advfirewall firewall add rule name="%CENSUS_FW_DB%" dir=in action=block protocol=TCP localport=%CENSUS_DB_PORT% remoteip=any profile=any >nul
 if errorlevel 1 (
@@ -164,19 +172,26 @@ call "%~dp0_common.bat" :log "firewall rules done, code !RC!"
 
 rem ---- 5. The address for the office PCs ---------------------------------------------
 set "PORTPART="
-if not "%CENSUS_WEB_PORT%"=="80" set "PORTPART=:%CENSUS_WEB_PORT%"
+if not "%CENSUS_HTTPS_PORT%"=="443" set "PORTPART=:%CENSUS_HTTPS_PORT%"
 echo.
 echo ==========================================================================
 echo  Office PCs open this address in their browser:
 echo.
-echo      http://%COMPUTERNAME%!PORTPART!/
+echo      https://%COMPUTERNAME%!PORTPART!/
 for /f "tokens=2 delims=:" %%A in ('ipconfig ^| findstr /c:"IPv4"') do (
     set "IP=%%A"
     set "IP=!IP: =!"
-    echo      http://!IP!!PORTPART!/      ^(use this one if the name does not work^)
+    echo      https://!IP!!PORTPART!/      ^(use this one if the name does not work^)
 )
 echo.
-echo  Give this PC a fixed IP address so the address never changes.
+echo  FIRST, on each office PC: copy the folder below to a USB stick, open it on
+echo  the office PC, right-click trust-certificate.bat and choose "Run as administrator".
+echo  It makes the browser trust this server and puts a shortcut on the desktop.
+echo.
+echo      %CENSUS_DIR%\for-office-pcs
+echo.
+echo  Give this PC a fixed IP address so the address never changes. If the name or
+echo  the IP address of this PC changes later, run renew-cert.bat.
 echo  Never click Start All in Laragon on this server: the system starts by itself.
 echo ==========================================================================
 

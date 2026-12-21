@@ -2,8 +2,8 @@
 
 | | |
 |---|---|
-| **Version** | Document 1.0 · for system v1.0.0 |
-| **Date** | 2026-10-26 |
+| **Version** | Document 1.1 · for system v1.0.0 |
+| **Date** | 2026-12-21 |
 | **For** | A developer who changes the code, or who must measure speed again |
 
 This document holds the numbers from Step 7g (system-wide speed), what keeps the system fast, why a developer PC feels slower than the server, and the exact commands to measure again. Read *What keeps it fast* before you change a list, a report or a page that every user opens.
@@ -87,7 +87,7 @@ On the developer's laptop, **Windows power throttling** made PHP 3–4 times slo
 | **System health.** Starting `mysql --version` costs about 0.2 s, so the page remembers that one answer for 10 minutes per program path. `census:health` always runs it. | `app/Services/HealthChecker.php` | The System health page gets 0.2 s slower. |
 | **Static files.** `public/.htaccess` lets browsers keep `public/build/assets` for a year (the names change with every build) and compresses scripts, styles and SVG. Pages and JSON are **not** compressed: they carry the sign-in token, and compressing them is unsafe over HTTPS. The logo route sends `private, max-age=86400` with a `?v=` that changes with every new logo. | `public/.htaccess`, `app/Http/Controllers/Settings/HospitalController.php` | Every page load downloads the scripts again. |
 
-> **HTTPS – added in step 7h:** how HTTPS changes the compression rule (pages and JSON stay uncompressed) and caching headers, and the speed cost of the certificate handshake, if any is measured.
+**HTTPS (Step 7h)** changes none of these rules. Pages and JSON stay uncompressed: compressing a page that carries the sign-in token is exactly the risk over HTTPS (an attacker who can add text to a request and watch the size of the answer could guess the token). The built files keep their one-year cache. The certificate handshake happens once per connection; browsers keep the connection open for the next clicks, and Apache's `SSLSessionCache` lets a returning browser skip the full handshake. **Not measured yet:** on the spare PC, open the browser's developer tools (F12), Network, click the first page request, **Timing**: the "SSL" part is the handshake. It should be a few milliseconds on the hospital network.
 
 ---
 
