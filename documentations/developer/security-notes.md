@@ -15,7 +15,8 @@ The system holds patient names, birthdates and diagnoses (Data Privacy Act of 20
 - a record is changed or deleted and nobody can see who did it;
 - the server PC breaks and the data is gone;
 - the server PC, a backup or a USB drive is stolen;
-- someone on the same network reads what is sent, also passwords. **HTTPS closes this** (Step 7h): every page travels over TLS 1.2 or newer, port 80 only redirects, and the login cookie is sent only over HTTPS.
+- someone on the same network reads what is sent, also passwords. **HTTPS closes this** (Step 7h): every page travels over TLS 1.2 or newer, port 80 only redirects, and the login cookie is sent only over HTTPS;
+- the next person at a shared office PC presses the browser's **Back** button after Log out and sees the previous user's pages (Inertia keeps each page's data in the tab's history). **Step 7h-2 closes this**: the history is stored encrypted, every way a session ends drops the key, and the browser keeps no copy of a page (`Cache-Control: no-store`). Back then asks the server again and gets the Log in page, with `/login` in the address bar. A patient's name typed in a Records search is also never readable in the address or the browser's history list: it is there only encrypted.
 
 ## 2. The protections, and where they are
 
@@ -27,6 +28,9 @@ The system holds patient names, birthdates and diagnoses (Data Privacy Act of 20
 | A locked, deactivated or deleted user is signed out on the next click | `app/Http/Middleware/EndSessionWhenAccessRemoved.php` |
 | Everyone is signed out at 8:00 PM | `app/Http/Middleware/EndSessionAtDailyCutoff.php` |
 | A new password ends the other sessions | `app/Services/UserSessions.php` |
+| Back after Log out shows the Log in page: page data in the browser history is encrypted (only where the browser can: https, or localhost / 127.0.0.1 on a developer PC); Log out, the 8:00 PM sign-out, removed access and every Log in page drop the key | `HandleInertiaRequests::handle()` and `::browserCanEncryptHistory()`; `Inertia::clearHistory()` in the `LogoutResponse` and the login view of `app/Providers/FortifyServiceProvider.php`, in `EndSessionAtDailyCutoff.php` and `EndSessionWhenAccessRemoved.php` |
+| The browser keeps no copy of a page or data answer, on disk or in its back/forward cache (`Cache-Control: no-store, private`; a response that chose `max-age` or `public`, like the hospital logo, keeps its own) | `app/Http/Middleware/SecurityHeaders.php` |
+| Search text typed in a list (a patient's name) is only encrypted in the address a page shows (`?s=`, `APP_KEY`), never readable in the browser's history list or suggestions | `app/Services/PageAddress.php`, `AppServiceProvider::configurePageAddress()` |
 | The role is checked twice: on the route and again in the code | `role:` in `routes/web.php`; Gates from `app/Enums/Permission.php`; `app/Policies/` |
 | Closed months cannot be changed | `app/Policies/VisitPolicy.php`, `app/Policies/TrashPolicy.php`, `app/Services/MonthService.php` |
 | Every change is in the Audit Log, and no screen can edit it | `app/Observers/AuditObserver.php`, `app/Services/AuditLogger.php` |
@@ -58,6 +62,8 @@ The last full check, with every finding, is in [../reports/security-review-2026-
 14. What can be pressed twice at once takes a lock, and checks the rule again inside the lock.
 15. Locks for related records use the same key (`month-close:YYYY` for months).
 16. **The HTTPS keys** (`census-ca.key`, `server.key`) never leave `storage/app/https` and the backup folder's `https-ca`: never in git, a log, the audit log, the picture zip, the USB copy or `for-office-pcs`. Never set `SESSION_SECURE_COOKIE=false` on the server.
+17. **A new way to end a session** (anything that calls `invalidate()` or signs a user out) calls `Inertia::clearHistory()` after the session has ended. History encryption and `no-store` stay on. Otherwise Back shows the previous user's pages on a shared PC.
+18. **No patient name or other personal text in an address a page shows.** A new search box uses `?q=` and gets the encrypted `?s=` from `PageAddress`, like Patient Records; a new link carries `?s=`, never the text.
 
 Also fixed by decision: there is only **one active Admin and one active System Admin**, and the System Admin sees **no patient data**. The **AFP serial number** is collected for personnel and retirees only (the project owner decided this on 2026-12-20); it is patient data like the name, so it never goes in a log file, a report or an export.
 
@@ -69,6 +75,7 @@ Also fixed by decision: there is only **one active Admin and one active System A
 | ☐ | A new form is tested with wrong, missing, too long and extra values (the `Tamper` tests in `tests/Feature/Security/` show how) |
 | ☐ | Every new change to data writes an Audit Log entry, without passwords |
 | ☐ | Nothing new in the data every page gets (`HandleInertiaRequests`) that a role should not see |
+| ☐ | A new way to sign someone out calls `Inertia::clearHistory()` (rule 17), and `tests/Feature/Auth/HistoryPrivacyTest.php` passes |
 | ☐ | No secret in a committed file |
 | ☐ | `php artisan test tests/Feature/Security` passes |
 | ☐ | `composer audit` and `npm audit` show nothing new |

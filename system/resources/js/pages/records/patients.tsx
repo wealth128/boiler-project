@@ -17,6 +17,7 @@ import type { MoveToTrashErrors } from "@/components/shared/move-to-trash-row";
 import { Pagination } from "@/components/shared/pagination";
 import { RecordsTabs } from "@/features/records/records-tabs";
 import type { PatientFilters, PatientRecord } from "@/features/records/types";
+import { searchQuery } from "@/features/records/search-query";
 import { formatDate } from "@/lib/dates";
 import { formatCount } from "@/lib/format";
 import { DEFAULT_PER_PAGE, pagingQuery, showsPaging } from "@/lib/paging";
@@ -25,6 +26,8 @@ import type { Paged } from "@/types";
 type Props = {
     filters: PatientFilters;
     patients: Paged<PatientRecord>;
+    /** The search text encrypted, for the paging links. Null without a search. */
+    searchToken: string | null;
     /** PatientDeleteReason choices. */
     deleteReasons: DeleteReasonOption[];
 };
@@ -32,10 +35,19 @@ type Props = {
 /** Wait this long after the last key before searching. */
 const SEARCH_DELAY_MS = 300;
 
-function patientsUrl(q: string, page = 1, perPage = DEFAULT_PER_PAGE): string {
+/**
+ * The search text goes as ?q= while typing and encrypted (searchToken) in the
+ * paging links, so a name is never readable in the browser's history (Step 7h-2).
+ */
+function patientsUrl(
+    q: string,
+    page = 1,
+    perPage = DEFAULT_PER_PAGE,
+    searchToken: string | null = null,
+): string {
     return PatientRecordController.index.url({
         query: {
-            q: q.trim() || undefined,
+            ...searchQuery(q, searchToken),
             ...pagingQuery(perPage, page),
         },
     });
@@ -51,6 +63,7 @@ function patientsUrl(q: string, page = 1, perPage = DEFAULT_PER_PAGE): string {
 export default function RecordsPatients({
     filters,
     patients,
+    searchToken,
     deleteReasons,
 }: Props) {
     const { url } = usePage();
@@ -213,10 +226,11 @@ export default function RecordsPatients({
                                         filters.q,
                                         page,
                                         patients.meta.per_page,
+                                        searchToken,
                                     )
                                 }
                                 perPageUrl={(size) =>
-                                    patientsUrl(filters.q, 1, size)
+                                    patientsUrl(filters.q, 1, size, searchToken)
                                 }
                                 noun="patients"
                             />

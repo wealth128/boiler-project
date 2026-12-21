@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Records;
 
 use App\Models\Patient;
 use App\Models\Visit;
+use App\Services\PageAddress;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -28,11 +29,12 @@ final class RecordSearch
 
     /**
      * The search text from the URL: trimmed, spaces collapsed, at most
-     * MAX_LENGTH characters.
+     * MAX_LENGTH characters. Typed as ?q=, or encrypted as ?s= in the
+     * address the page shows (App\Services\PageAddress, Step 7h-2).
      */
     public static function query(Request $request): string
     {
-        $q = preg_replace('/\s+/u', ' ', trim(self::param($request, 'q'))) ?? '';
+        $q = preg_replace('/\s+/u', ' ', trim(PageAddress::searchText($request))) ?? '';
 
         return mb_substr($q, 0, self::MAX_LENGTH);
     }

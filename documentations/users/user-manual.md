@@ -91,7 +91,7 @@ If the page says "Wrong username or password. 3 attempts left before the account
 
 ![The top bar and the left menu of an Encoder](../screenshots/all-top-bar.png)
 
-**Sign out.** Click **Log out** at the bottom of the left menu. On a phone, tap the menu button first. Always sign out when you leave the PC, so nobody writes in visits under your name.
+**Sign out.** Click **Log out** at the bottom of the left menu. On a phone, tap the menu button first. Always sign out when you leave the PC, so nobody writes in visits under your name. After **Log out**, the browser's **Back** button shows only the Log in page, not the patients you opened.
 
 ### 1.3 The first time: choose your own password
 
@@ -354,7 +354,7 @@ The left menu shows: **Encode Patient**, **Patient Records**, **Reports**, and u
 
 ![The Admin top bar and menu](../screenshots/admin-top-bar.png)
 
-**Sign out:** click **Log out** at the bottom of the left menu (on a phone, tap the menu button first).
+**Sign out:** click **Log out** at the bottom of the left menu (on a phone, tap the menu button first). After that, the browser's **Back** button shows only the Log in page.
 
 ### 2.3 The first time: choose your own password
 
@@ -398,7 +398,7 @@ Click **Patient Records** in the left menu. It has three tabs: **Visits**, **Pat
 
 The top line says how many visits match, for example "1,234 visits match. Deleted visits go to Trash and are left out of reports."
 
-**Filters.** They apply by themselves after a moment. They stay in the web address, so **Refresh** and the **Back** button keep them.
+**Filters.** They apply by themselves after a moment. They stay in the web address, so **Refresh** and the **Back** button keep them. The **Search** text is kept there only as a long code after `s=`, so a patient's name never shows in the address or in the browser's history.
 
 | Filter | Use |
 |---|---|
@@ -820,7 +820,7 @@ The left menu shows **User Accounts** under **ADMINISTRATION**, and **Log out**.
 
 ![The System Admin top bar and menu](../screenshots/sysadmin-top-bar.png)
 
-**Sign out:** click **Log out** at the bottom of the left menu (on a phone, tap the menu button first).
+**Sign out:** click **Log out** at the bottom of the left menu (on a phone, tap the menu button first). After that, the browser's **Back** button shows only the Log in page.
 
 ### 3.3 The first time: choose your own password
 
@@ -955,7 +955,7 @@ The left menu shows **Reports** and **Log out**.
 
 ![The Viewer top bar and menu](../screenshots/viewer-top-bar.png)
 
-**Sign out:** click **Log out** at the bottom of the left menu (on a phone, tap the menu button first).
+**Sign out:** click **Log out** at the bottom of the left menu (on a phone, tap the menu button first). After that, the browser's **Back** button shows only the Log in page.
 
 ### 4.3 The first time: choose your own password
 
@@ -1074,6 +1074,8 @@ The sun or moon button in the top bar switches Light and Dark. The screen opens 
 **Change your own password.** In **Update password** type **Current password**, **New password** and **Confirm password** and click **Save**. At least 8 characters, with letters and numbers. A message says "Password updated."
 
 **Sign out.** Click **Log out** at the bottom of the left menu. On a phone tap the menu button (three lines, top left) first. The system also signs everybody out every day at 8:00 PM.
+
+**After you sign out, nobody can go back to your pages.** The browser's **Back** button then shows only the Log in page, also after the 8:00 PM sign-out, so the next person at a shared PC cannot see the patients, visits or reports you opened. This works because the address starts with `https://`. A PC that is left signed in still shows its pages: always click **Log out** when you leave.
 
 **Phone, tablet and laptop.** Menu: below 1024 px wide the left menu is behind the menu button. Long tables slide sideways inside their box, and the first column stays in view. On **Patient Records > Visits** each visit is a card on a phone. Boxes and buttons are at least 40 px high.
 

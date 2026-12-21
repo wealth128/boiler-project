@@ -7,10 +7,13 @@ use App\Enums\Role;
 use App\Models\User;
 use App\Services\AdminAlerts;
 use App\Services\HospitalSettings;
+use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
+use Inertia\Inertia;
 use Inertia\Middleware;
+use Symfony\Component\HttpFoundation\Response;
 
 class HandleInertiaRequests extends Middleware
 {
@@ -25,6 +28,50 @@ class HandleInertiaRequests extends Middleware
      * @var string
      */
     protected $rootView = 'app';
+
+    /**
+     * Step 7h-2, the Back button on a shared PC: Inertia keeps every page's
+     * data (patients, diagnoses, reports) in the browser history of the tab.
+     * Here it is stored there encrypted, with a key kept in that tab only.
+     * Log out, the 8:00 PM sign-out, removed access and the Log in page drop
+     * the key (Inertia::clearHistory()), so Back can no longer show an earlier
+     * page: Inertia asks the server for it, and a signed-out browser gets the
+     * Log in page.
+     *
+     * Only where the browser can encrypt (see browserCanEncryptHistory()).
+     * Set on every request, because the response factory is shared.
+     *
+     * @return Response
+     */
+    public function handle(Request $request, Closure $next)
+    {
+        Inertia::encryptHistory(self::browserCanEncryptHistory($request));
+
+        return parent::handle($request, $next);
+    }
+
+    /**
+     * True when the browser treats this address as a secure context, the only
+     * place it gives scripts window.crypto.subtle: https, or this PC by
+     * localhost, *.localhost, 127.x.x.x or [::1] (the developer PC). Asked to
+     * encrypt without it, Inertia's browser code stops updating the address
+     * bar and history, so on plain http to another PC the history is left
+     * unencrypted. Since Step 7h the server answers port 80 only with a
+     * redirect to https.
+     */
+    public static function browserCanEncryptHistory(Request $request): bool
+    {
+        if ($request->isSecure()) {
+            return true;
+        }
+
+        $host = strtolower(trim($request->getHost(), '[]'));
+
+        return $host === 'localhost'
+            || str_ends_with($host, '.localhost')
+            || $host === '::1'
+            || preg_match('/^127\.\d{1,3}\.\d{1,3}\.\d{1,3}$/', $host) === 1;
+    }
 
     /**
      * Determines the current asset version.

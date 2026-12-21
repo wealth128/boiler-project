@@ -20,7 +20,8 @@ it('keeps the chart SVG whitelist: only chart tags and attributes, no handlers, 
         $this->markTestSkipped('node_modules is not installed here (run npm install).');
     }
 
-    $process = new Process([$vitest, 'run', '--config', 'vitest.config.ts'], base_path());
+    // Only the chart tests: other vitest files are run by their own feature's test.
+    $process = new Process([$vitest, 'run', '--config', 'vitest.config.ts', 'resources/js/features/reports/svg-tree.test.ts'], base_path());
     $process->setTimeout(180);
     $process->run();
 

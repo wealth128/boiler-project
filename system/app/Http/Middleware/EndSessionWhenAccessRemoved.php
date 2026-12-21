@@ -8,6 +8,7 @@ use App\Services\AuditLogger;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Inertia\Inertia;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -65,6 +66,10 @@ class EndSessionWhenAccessRemoved
         $guard->logoutCurrentDevice();
         $request->session()->invalidate();
         $request->session()->regenerateToken();
+
+        // Drop the browser's history key on the next page (the Log in page),
+        // so Back can't show the pages of this session (HandleInertiaRequests).
+        Inertia::clearHistory();
 
         if ($request->expectsJson()) {
             return response()->json(['message' => $message], 401);

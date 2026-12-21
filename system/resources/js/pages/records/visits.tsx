@@ -25,6 +25,7 @@ import type {
     VisitFilters,
     VisitRecord,
 } from "@/features/records/types";
+import { searchQuery } from "@/features/records/search-query";
 import { formatDateTime } from "@/lib/dates";
 import { formatCount } from "@/lib/format";
 import { DEFAULT_PER_PAGE, pagingQuery, showsPaging } from "@/lib/paging";
@@ -35,6 +36,8 @@ type Props = {
     categories: Category[];
     branches: BranchFilterOption[];
     visits: Paged<VisitRecord>;
+    /** The search text encrypted, for the paging links. Null without a search. */
+    searchToken: string | null;
     /** VisitDeleteReason choices. */
     deleteReasons: DeleteReasonOption[];
 };
@@ -48,12 +51,15 @@ const actionClass =
 
 /**
  * The URL for these filters. From and To are always sent: an empty value
- * means "no limit", while a missing one means the default range.
+ * means "no limit", while a missing one means the default range. The search
+ * text goes as ?q= while typing and encrypted (searchToken) in the paging
+ * links, so a name is never readable in the browser's history (Step 7h-2).
  */
 function visitsUrl(
     filters: VisitFilters,
     page = 1,
     perPage = DEFAULT_PER_PAGE,
+    searchToken: string | null = null,
 ): string {
     return VisitRecordController.index.url({
         query: {
@@ -61,7 +67,7 @@ function visitsUrl(
             to: filters.to,
             category: filters.category || undefined,
             branch: filters.branch || undefined,
-            q: filters.q.trim() || undefined,
+            ...searchQuery(filters.q, searchToken),
             ...pagingQuery(perPage, page),
         },
     });
@@ -70,14 +76,16 @@ function visitsUrl(
 /**
  * Patient Records, Visits tab (prototype/prototype.html, "Patient
  * Records"). Admin only. Filters are kept in the URL, so Refresh and Back
- * keep them. Edit opens the visit on the Encode screen and comes back here
- * afterwards. Delete asks for a reason in a row under the visit.
+ * keep them; the search text only encrypted (PageAddress on the server).
+ * Edit opens the visit on the Encode screen and comes back here afterwards.
+ * Delete asks for a reason in a row under the visit.
  */
 export default function RecordsVisits({
     filters,
     categories,
     branches,
     visits,
+    searchToken,
     deleteReasons,
 }: Props) {
     const { url } = usePage();
@@ -414,10 +422,11 @@ export default function RecordsVisits({
                                         filters,
                                         page,
                                         visits.meta.per_page,
+                                        searchToken,
                                     )
                                 }
                                 perPageUrl={(size) =>
-                                    visitsUrl(filters, 1, size)
+                                    visitsUrl(filters, 1, size, searchToken)
                                 }
                                 noun="visits"
                             />

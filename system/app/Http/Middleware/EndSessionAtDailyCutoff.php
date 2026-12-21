@@ -8,6 +8,7 @@ use Carbon\CarbonImmutable;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Inertia\Inertia;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -59,6 +60,10 @@ class EndSessionAtDailyCutoff
         Auth::guard('web')->logoutCurrentDevice();
         $request->session()->invalidate();
         $request->session()->regenerateToken();
+
+        // Drop the browser's history key on the next page (the Log in page),
+        // so Back can't show the pages of this session (HandleInertiaRequests).
+        Inertia::clearHistory();
 
         $message = 'Your session ended at '.$cutoff->format('g:i A').'. Please log in again.';
 
