@@ -263,7 +263,7 @@ class ReportCharts
     }
 
     /**
-     * Horizontal bars of the patients of each branch of service (Army, Navy, Air Force, Marines, Others),
+     * Horizontal bars of the patients of each branch of service (Army, Navy, Air Force, Marines, Retired, Others),
      * the lines of the Branch of service table above its AFP personnel and Others totals.
      *
      * @param  array<string, mixed>  $table

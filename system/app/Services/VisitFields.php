@@ -21,7 +21,7 @@ use Illuminate\Validation\Rule;
  * - Only active list items: branch switched on, rank and diagnosis not in
  *   Trash. When editing, the visit's current item is still accepted.
  * - "Other (specify)" needs the typed value.
- * - Serial number: personnel (an AFP branch) and retirees only, and never
+ * - Serial number: personnel (an AFP branch, Retired too) only, and never
  *   required: it may not be known yet in an emergency.
  *
  * The category rule depends on who is signed in (Encode only), so the caller
@@ -275,14 +275,14 @@ final class VisitFields
         return $this->diagnosis;
     }
 
-    /** Personnel (an AFP branch) and retirees have a serial number. Nobody else does. */
+    /** Personnel (an AFP branch, Retired too) have a serial number. Nobody else does. */
     public function hasSerial(): bool
     {
-        return $this->branch()?->is_afp === true || $this->rank()?->has_serial === true;
+        return $this->branch()?->is_afp === true;
     }
 
     /**
-     * "type" for the Others branch (Dependent, Retiree...), "rank" otherwise.
+     * "type" for the Others branch (Dependent, Civilian...), "rank" otherwise.
      */
     public function rankWord(): string
     {

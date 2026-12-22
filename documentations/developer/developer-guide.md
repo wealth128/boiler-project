@@ -96,7 +96,7 @@ Open `http://127.0.0.1:8000` and log in as `admin`, `encoder` or `viewer` with t
 
 - It changes nothing in `.env`: `composer run dev` still opens the database named there.
 - It shows the built screens. After a change to the screens run `npm run build` first.
-- Every `php artisan test` empties `patient_census_test`. The script fills it again when it is empty; `-Fresh` puts the sample data back as new. Never run the tests while it is on.
+- Every `php artisan test` empties `patient_census_test`. The script fills it again when it is empty; `-Fresh` puts the sample data back as new. Never run the tests while it is on; it refuses to start while tests are running.
 - Only the database is separate. The picture and backup folders are the same ones, so do not change the logo or the signature pictures and do not run a backup here.
 - `SampleDataSeeder` refuses a database whose name does not end in `_test`, and one that already has patients.
 

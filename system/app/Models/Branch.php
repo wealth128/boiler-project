@@ -12,7 +12,8 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
- * Branch of service: Army, Navy, Air Force, Marines, Others.
+ * Branch of service: Army, Navy, Air Force, Marines, the same four
+ * as Retired, plain Retired (service not known) and Others.
  *
  * @property int $id
  * @property string $name

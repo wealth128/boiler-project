@@ -24,7 +24,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $middle_initial
  * @property Sex $sex
  * @property Carbon $birthdate
- * @property string|null $serial_no AFP serial number, personnel and retirees only
+ * @property string|null $serial_no AFP serial number, personnel (retirees too) only
  * @property int|null $import_batch_id
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at

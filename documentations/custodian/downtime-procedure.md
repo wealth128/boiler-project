@@ -60,7 +60,7 @@ Do it again **every 3 months** and **after any change in Dropdown Lists**. The l
 | **Age** | Leave blank. The system works it out. |
 | **Branch \***, **Rank / Type \*** | Pick from the list. The **Lists** sheet shows which ranks belong to each branch. |
 | **Rank Other (specify)** | Only when you picked "Other (specify)" for Rank / Type |
-| **Serial No.** | Only for AFP personnel and retirees, if you know it. Blank for everyone else |
+| **Serial No.** | Only for AFP personnel and retirees (the **Retired** branches), if you know it. Blank for everyone else |
 | **Diagnosis \*** | Pick from the list |
 | **Diagnosis Other (specify)** | Only when you picked "Other (specify)" for Diagnosis |
 | **Category \*** | OPD, ER or Admission |

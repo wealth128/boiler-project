@@ -193,6 +193,9 @@ class ReportSections
     }
 
     /**
+     * A branch whose only line has the branch's own name (Retired) is one
+     * line: a second "Retired" under it would say the same thing twice.
+     *
      * @param  list<array{name: string, total: int, ranks: list<array{label: string, count: int}>}>  $branches
      * @return list<array{cells: list<mixed>, style: string}>
      */
@@ -202,6 +205,10 @@ class ReportSections
 
         foreach ($branches as $branch) {
             $rows[] = $this->row([$branch['name'], $branch['total']], 'group');
+
+            if (array_column($branch['ranks'], 'label') === [$branch['name']]) {
+                continue;
+            }
 
             foreach ($branch['ranks'] as $rank) {
                 $rows[] = $this->row([$rank['label'], $rank['count']], 'child');

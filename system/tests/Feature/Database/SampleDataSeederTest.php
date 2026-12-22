@@ -24,9 +24,8 @@ it('fills an empty test database with visits that follow the encoding rules', fu
 
     $wrongSerials = DB::table('patients')
         ->join('visits', 'visits.patient_id', '=', 'patients.id')
-        ->join('ranks', 'ranks.id', '=', 'visits.rank_id')
         ->join('branches', 'branches.id', '=', 'visits.branch_id')
-        ->whereNotNull('patients.serial_no')->where('branches.is_afp', false)->where('ranks.has_serial', false);
+        ->whereNotNull('patients.serial_no')->where('branches.is_afp', false);
 
     expect(Patient::count())->toBe(SampleDataSeeder::PATIENTS)
         ->and(Visit::count())->toBe(SampleDataSeeder::VISITS)

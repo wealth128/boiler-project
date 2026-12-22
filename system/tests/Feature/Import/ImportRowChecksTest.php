@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\Branch;
 use App\Models\Patient;
 use App\Models\Rank;
 use App\Models\Visit;
@@ -393,7 +394,7 @@ it('ignores Save as a new patient for a row without a name and birthdate match',
         ->and($other->saveAsNew)->toBeFalse();
 });
 
-// --- Serial number (personnel and retirees only, never required) --------------------------
+// --- Serial number (personnel only, retirees too, never required) --------------------------
 
 it('keeps the serial number of personnel, tidied, and accepts a row without one', function () {
     expect(checkRow(['serial_no' => ' o-12345 '])->patientAttributes['serial_no'])->toBe('O-12345')
@@ -403,10 +404,10 @@ it('keeps the serial number of personnel, tidied, and accepts a row without one'
 });
 
 it('refuses a serial number for a civilian, but not for a retiree', function () {
-    Rank::factory()->for($this->lists['others'])->create(['name' => 'Retiree', 'has_serial' => true]);
+    Rank::factory()->for(Branch::factory()->create(['name' => 'Retired', 'is_afp' => true]))->create(['name' => 'Retired']);
     expect(checkRow(['branch' => 'Others', 'rank' => 'Dependent', 'serial_no' => '812345'])->errors)
         ->toBe(['Serial No. is only for AFP personnel and retirees. Clear it, or correct the branch or type.'])
-        ->and(checkRow(['branch' => 'Others', 'rank' => 'Retiree', 'serial_no' => '812345'])->patientAttributes['serial_no'])->toBe('812345')
+        ->and(checkRow(['branch' => 'Retired', 'rank' => 'Retired', 'serial_no' => '812345'])->patientAttributes['serial_no'])->toBe('812345')
         ->and(checkRow(['branch' => 'Others', 'rank' => 'Dependent'])->errors)->toBe([]);
 });
 

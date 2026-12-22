@@ -76,7 +76,7 @@ abstract class VisitRequest extends FormRequest
      * Name, M.I., sex and birthdate live on the patient, so saving them
      * corrects all of that patient's visits (planning/database-schema.md).
      *
-     * The serial number is saved for personnel and retirees only. A visit as
+     * The serial number is saved for personnel (retirees too) only. A visit as
      * anyone else leaves the number on file alone.
      *
      * @return array<string, mixed>

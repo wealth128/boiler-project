@@ -43,15 +43,15 @@ it('refuses to seed accounts without a password', function () {
     $this->seed(DatabaseSeeder::class);
 })->throws(RuntimeException::class, 'SEED_ADMIN_PASSWORD');
 
-it('seeds the five branches with their draft ranks', function () {
+it('seeds the ten branches with their draft ranks', function () {
     $this->seed(DatabaseSeeder::class);
 
-    expect(Branch::ordered()->pluck('name')->all())->toBe(['Army', 'Navy', 'Air Force', 'Marines', 'Others'])
+    expect(Branch::ordered()->pluck('name')->all())->toBe(['Army', 'Navy', 'Air Force', 'Marines', 'Retired Army', 'Retired Navy', 'Retired Air Force', 'Retired Marines', 'Retired', 'Others'])
         ->and(Branch::where('name', 'Others')->value('is_afp'))->toBeFalse()
-        ->and(Branch::where('is_afp', true)->count())->toBe(4);
+        ->and(Branch::where('is_afp', true)->count())->toBe(9);
 
     $counts = Branch::withCount('ranks')->pluck('ranks_count', 'name')->all();
-    expect($counts)->toBe(['Army' => 19, 'Navy' => 20, 'Air Force' => 19, 'Marines' => 17, 'Others' => 5]);
+    expect($counts)->toBe(['Army' => 19, 'Navy' => 20, 'Air Force' => 19, 'Marines' => 17, 'Retired Army' => 19, 'Retired Navy' => 20, 'Retired Air Force' => 19, 'Retired Marines' => 17, 'Retired' => 1, 'Others' => 4]);
 
     $navy = Branch::where('name', 'Navy')->firstOrFail();
     expect($navy->ranks->pluck('name'))->toContain('ENS')->toContain('ASN')
@@ -97,7 +97,7 @@ it('can run twice without duplicating rows or resetting passwords', function () 
     $this->seed(DatabaseSeeder::class);
 
     expect(User::count())->toBe(2)
-        ->and(Rank::count())->toBe(80)
+        ->and(Rank::count())->toBe(155)
         ->and(Diagnosis::count())->toBe(13)
         ->and(AgeBracket::count())->toBe(6)
         ->and(Hash::check('changed-by-admin', User::where('username', 'admin')->value('password')))->toBeTrue()

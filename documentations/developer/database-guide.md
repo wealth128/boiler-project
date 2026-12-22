@@ -135,10 +135,10 @@ One row per visit. This is what reports count.
 Indexes: (`category`, `visited_at`, `deleted_at`) for reports; (`patient_id`, `visited_at`) for repeat checks; (`encoded_by`, `visited_at`) for "My entries today"; (`import_batch_id`); (`deleted_at`, `visited_at`) for the Records and Trash lists (added 2026-10-26).
 
 ### branches
-Army, Navy, Air Force, Marines and Others. `name` (30, unique), `is_afp` (false for Others, which is shown as "Type" instead of "Rank"), `sort_order`, `is_active`. No soft delete and no screen to edit them.
+Army, Navy, Air Force, Marines, Retired Army, Retired Navy, Retired Air Force, Retired Marines, Retired (service not known) and Others. `name` (30, unique), `is_afp` (false only for Others, which is shown as "Type" instead of "Rank"; true means AFP personnel in the reports and a serial number in Encode), `sort_order`, `is_active`. No soft delete and no screen to edit them.
 
 ### ranks
-`branch_id` (FK), `name` (60), `is_other` (the fixed "Other (specify)" entry), `sort_order` (seniority order inside the branch; set with Move up and Move down), soft delete columns. Unique (`branch_id`, `name`): the database blocks an exact repeat even for a rank in Trash; the app also blocks repeats that differ only in letter case. The "Others" branch holds the types Dependent, Retiree, Civilian Employee, Civilian and Other (specify).
+`branch_id` (FK), `name` (60), `is_other` (the fixed "Other (specify)" entry), `sort_order` (seniority order inside the branch; set with Move up and Move down), soft delete columns. Unique (`branch_id`, `name`): the database blocks an exact repeat even for a rank in Trash; the app also blocks repeats that differ only in letter case. The "Others" branch holds the types Dependent, Civilian Employee, Civilian and Other (specify). Each "Retired ..." branch has its own copy of its service's ranks: a rank added to Army later is not added to Retired Army. Plain "Retired" has one rank, also "Retired", because a visit always needs a rank.
 
 ### diagnoses
 `name` (120, unique), `is_other`, `sort_order` (not used: diagnoses are listed alphabetically with "Other (specify)" last), soft delete columns.
@@ -332,6 +332,8 @@ Also in the backup folder, but not part of a run: `audit-archive_YYYY-MM-DD.csv.
 | `2026_10_20_000001_create_import_batches_table` | `import_batches`, `visits.written_by`, `visits.import_batch_id`, `patients.import_batch_id` |
 | `2026_10_26_000001_create_audit_prune_runs_table` | `audit_prune_runs` |
 | `2026_10_26_000002_add_performance_indexes` | Three indexes (see *visits*, *patients*, *audit_logs*) |
-| `2026_12_20_000001_add_serial_numbers` | `patients.serial_no` and its index; `ranks.has_serial` (true for Retiree) |
+| `2026_12_20_000001_add_serial_numbers` | `patients.serial_no` and its index; `ranks.has_serial` (removed again on 2026-12-23) |
+| `2026_12_23_000001_add_retired_branch` | The branches Retired Army, Navy, Air Force and Marines, each with a copy of its service's ranks, and plain Retired. The old type Retiree of Others becomes the one rank of plain Retired, and its visits move with it. Saved copies of closed months stay as they are |
+| `2026_12_23_000002_drop_has_serial_from_ranks` | Drops `ranks.has_serial`: the branch decides |
 
 Rules for a new migration: add a migration, never edit an old one. A new table that holds records people may delete follows the soft-delete rule (`MovesToTrash`) and needs delete reasons, Trash rows, audit entries and a Policy block. A new model that can change a report number must use `BumpsReportVersion`. A new model that can turn an Admin warning bar on or off must use `ClearsAdminAlerts`. Add the model to the morph map before it is written to the audit log. `census:update` runs migrations as the MySQL root login, because the `census_app` account has no right to alter tables.

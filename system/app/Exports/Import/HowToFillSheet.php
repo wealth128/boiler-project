@@ -35,7 +35,7 @@ class HowToFillSheet extends TemplateSheet implements WithColumnWidths, WithStyl
             ['4. Returning patient: write their Patient ID (e.g. P-000012) if you know it. If not, leave it blank: the import matches by name + birthdate and asks the Admin to confirm.'],
             ['5. Age: leave blank. It is computed from the birthdate on the visit date.'],
             ['6. "Other (specify)": when you pick it for Rank / Type or Diagnosis, write the real name in the next column. Do not write anything there for any other choice.'],
-            ['7. Serial No.: for AFP personnel and retirees, if you know it. Leave it blank for everyone else.'],
+            ['7. Serial No.: for AFP personnel and retirees (Branch: Retired Army, Retired Navy ...), if you know it. Leave it blank for everyone else.'],
             ['8. Written by: your name (the staff who wrote the row).'],
             ['9. Do not change the column names or their order. Do not add columns. Do not merge cells. The Admin imports the "Visits" sheet only; "Example" and "Lists" are for you.'],
             ['10. Google Sheets: File > Import this .xlsx, fill it, then File > Download > Microsoft Excel (.xlsx) or CSV (Visits sheet only). In Excel, save as CSV UTF-8 if you use CSV; .xlsx is best.'],

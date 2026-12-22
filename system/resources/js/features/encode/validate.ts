@@ -50,7 +50,7 @@ export function validateVisit(
         rank: RankOption | undefined;
         diagnosis: DiagnosisOption | undefined;
         rankIsType: boolean;
-        /** The Serial No. box shows (personnel and retirees). */
+        /** The Serial No. box shows (personnel). */
         hasSerial: boolean;
     },
 ): Partial<Record<VisitFormField, string>> {

@@ -14,8 +14,8 @@ type PatientKindFieldProps = {
 /**
  * Personnel / Civilian, the first choice on the form, as two joined buttons
  * like Sex. It is not saved: the branch says the same thing (an AFP branch is
- * personnel, "Others" is a civilian). Personnel get the Serial No. box, and
- * so does a civilian of the type Retiree.
+ * personnel, Retired too; "Others" is a civilian). Only personnel get the
+ * Serial No. box.
  */
 export function PatientKindField({
     value,

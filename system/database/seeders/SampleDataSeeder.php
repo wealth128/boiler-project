@@ -112,19 +112,23 @@ class SampleDataSeeder extends Seeder
         $ranks = DB::table('ranks')
             ->join('branches', 'branches.id', '=', 'ranks.branch_id')
             ->orderBy('ranks.id')
-            ->get(['ranks.id', 'ranks.branch_id', 'ranks.is_other', 'ranks.has_serial', 'branches.is_afp']);
-        $personnel = $ranks->where('is_afp', 1)->values()->all();
+            ->get(['ranks.id', 'ranks.branch_id', 'ranks.is_other', 'branches.is_afp', 'branches.name as branch']);
+        [$retired, $active] = $ranks->where('is_afp', 1)
+            ->partition(fn (object $rank): bool => str_starts_with($rank->branch, 'Retired'))
+            ->map(fn ($list) => $list->values()->all());
         $civilians = $ranks->where('is_afp', 0)->values()->all();
         $people = [];
         $rows = [];
 
         for ($id = 1; $id <= self::PATIENTS; $id++) {
-            $isPersonnel = mt_rand(0, 99) < 60;
-            $rank = $isPersonnel ? $personnel[mt_rand(0, count($personnel) - 1)] : $civilians[mt_rand(0, count($civilians) - 1)];
-            // Personnel are of working age, a retiree is older, anyone else is any age.
-            [$from, $to] = $isPersonnel ? [1972, 2004] : ($rank->has_serial ? [1945, 1968] : [1945, 2022]);
+            $roll = mt_rand(0, 99);
+            $isActive = $roll < 55;
+            $list = $isActive ? $active : ($roll < 65 ? $retired : $civilians);
+            $rank = $list[mt_rand(0, count($list) - 1)];
+            // Those in service are of working age, a retiree is older, anyone else is any age.
+            [$from, $to] = $isActive ? [1972, 2004] : ($rank->is_afp ? [1945, 1968] : [1945, 2022]);
             $birthdate = sprintf('%04d-%02d-%02d', mt_rand($from, $to), mt_rand(1, 12), mt_rand(1, 28));
-            $male = mt_rand(0, 99) < ($isPersonnel ? 80 : 45);
+            $male = mt_rand(0, 99) < ($rank->is_afp ? 80 : 45);
             $names = $male ? self::MALE_NAMES : self::FEMALE_NAMES;
 
             $rows[] = [
@@ -136,7 +140,7 @@ class SampleDataSeeder extends Seeder
                 'sex' => $male ? 'Male' : 'Female',
                 'birthdate' => $birthdate,
                 // Some are left blank, as on the real form.
-                'serial_no' => ($isPersonnel || $rank->has_serial) && mt_rand(0, 9) > 0 ? (string) (800000 + $id) : null,
+                'serial_no' => $rank->is_afp && mt_rand(0, 9) > 0 ? (string) (800000 + $id) : null,
                 'created_at' => $start->format('Y-m-d H:i:s'),
                 'updated_at' => $start->format('Y-m-d H:i:s'),
             ];

@@ -598,8 +598,8 @@ class ReportBuilder
     }
 
     /**
-     * Patients of the AFP branches (Army, Navy, Air Force, Marines) against
-     * "Others" (Dependent, Retiree, Civilian Employee, Civilian, Other), by
+     * Patients of the AFP branches (Army, Navy, Air Force, Marines, and Retired) against
+     * "Others" (Dependent, Civilian Employee, Civilian, Other), by
      * the branch's is_afp flag, counted on each patient's latest visit.
      *
      * @param  array{each: list<object>, all: list<object>}  $latest
