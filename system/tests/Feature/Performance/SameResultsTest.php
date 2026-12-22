@@ -76,10 +76,15 @@ it('finds the same returning patients as before, in the same order', function ()
 
     $this->actingAs(userWithRole('encoder'));
 
-    foreach (['de', 'dela', 'dela ', 'dela cruz', 'dela cruz j', 'Dela  Cruz  M', 'delac', 'de la', 'santos', 'santos m', 'santos, m', 'santos,m', 'santos-', 'sant os', 'san_', 'sa%', 'ramos, jr', 'ramos, jr j', 'ocampo, ma.', 'reyes s', 'zz'] as $q) {
+    foreach (['de', 'dela', 'dela ', 'dela cruz', 'dela cruz j', 'Dela  Cruz  M', 'delac', 'de la', 'santos', 'santos m', 'santos, m', 'santos,m', 'santos-', 'sant os', 'ramos, jr', 'ramos, jr j', 'ocampo, ma.', 'reyes s', 'zz'] as $q) {
         $now = collect($this->getJson('/patients/search?q='.rawurlencode($q))->assertOk()->json('data'))->pluck('id')->all();
 
         expect($now)->toBe($before(trim($q)), "search \"{$q}\"");
+    }
+
+    // Since 7h-3 the search refuses characters no name has, such as _ and %: no results.
+    foreach (['san_', 'sa%'] as $q) {
+        expect($this->getJson('/patients/search?q='.rawurlencode($q))->assertOk()->json('data'))->toBe([], "search \"{$q}\"");
     }
 });
 

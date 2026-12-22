@@ -285,6 +285,36 @@ class HttpsCertificates
     // --- Reading them -------------------------------------------------------------
 
     /**
+     * Step 7h-3: every name and address in the server certificate, in small
+     * letters: the names the system answers to on the server
+     * (AnswerOnlyToServerNames). Null when there is no certificate, or it
+     * cannot be read or has no names: then no name is refused (System health
+     * shows the certificate problem). Only the names are read, nothing is
+     * checked against the CA, so this stays fast for every request.
+     *
+     * @return list<string>|null
+     */
+    public function serverHosts(): ?array
+    {
+        try {
+            $pem = $this->read(self::SERVER_CERT);
+        } catch (RuntimeException) {
+            return null;
+        }
+
+        $data = $pem === null ? false : @openssl_x509_parse($pem);
+
+        if ($data === false) {
+            return null;
+        }
+
+        [$names, $addresses] = $this->altNames((string) ($data['extensions']['subjectAltName'] ?? ''));
+        $hosts = array_values(array_unique(array_map('strtolower', [...$names, ...$addresses])));
+
+        return $hosts === [] ? null : $hosts;
+    }
+
+    /**
      * The server certificate: its dates, names and addresses, and whether the
      * CA in the folder signed it (null when there is no CA file). Null when
      * there is no certificate. Throws when the file is there but cannot be read.

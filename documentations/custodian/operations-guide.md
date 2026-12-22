@@ -370,7 +370,7 @@ A log is a text file the system writes to explain a problem. It is for the techn
 
 **What is never in a log:** passwords, password hashes, the application key (`APP_KEY`) and the database passwords. The system removes them from every line, even if an error message repeats them. Scripts never write passwords either.
 
-**Other places** (Technician): Windows **Event Viewer**, Windows Logs, Application (for a service that will not start); Apache's own error log in the Laragon folder `bin\apache\...\logs\error.log` (when the login page does not show).
+**Other places** (Technician): Windows **Event Viewer**, Windows Logs, Application (for a service that will not start); Apache's own error log in the Laragon folder `bin\apache\...\logs\error.log` (when the login page does not show), and its request log `census-access.log` in the same folder: one line per page, with the address **without** the part after `?`, so no search text or patient name is ever written there (Step 7h-3).
 
 **When you call for help,** do not copy a log file out of the hospital. Tell the technician the date, and they read it on the server.
 

@@ -29,19 +29,35 @@ class PatientSearchController extends Controller
 {
     public const MIN_LENGTH = 2;
 
+    /** Last name, a space and first name, each at most 60 (the duplicate check sends both). */
+    public const MAX_LENGTH = 121;
+
+    /** Letters (also ñ and accents), digits, spaces and . , ' ’ - / : names, Patient IDs and serial numbers. */
+    public const ALLOWED = "/^[\\pL\\pM\\d .,'’\\-\\/]+$/u";
+
     public const LIMIT = 10;
 
+    /**
+     * Step 7h-3, stricter: only the Encode screen's own search (JSON) gets an
+     * answer; an address typed in the browser gets a 404, so patient data
+     * never opens as a page (and the address with a name is not kept as a
+     * page in the history). Text that is too short, too long or has other
+     * characters gives no result. Apache logs the path without the query,
+     * so the typed text never reaches the server's request log.
+     */
     public function __invoke(Request $request): JsonResponse
     {
         // The route has role:encoder,admin; the Gate is the same rule inside the controller.
         Gate::authorize(Permission::EncodeVisits->value);
 
+        abort_unless($request->expectsJson(), 404);
+
         // ?q[]=x is not text: treat it as an empty search, not an error.
         $typed = $request->query('q');
         $query = is_string($typed) ? trim($typed) : '';
 
-        if (mb_strlen($query) < self::MIN_LENGTH) {
-            return response()->json(['query' => $query, 'data' => []]);
+        if (mb_strlen($query) < self::MIN_LENGTH || mb_strlen($query) > self::MAX_LENGTH || preg_match(self::ALLOWED, $query) !== 1) {
+            return response()->json(['query' => mb_substr($query, 0, self::MAX_LENGTH), 'data' => []]);
         }
 
         $patients = Patient::query()
