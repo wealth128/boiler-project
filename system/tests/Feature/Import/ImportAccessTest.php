@@ -36,6 +36,8 @@ it('gives 403 to every other role on every import route', function (string $role
 })->with(['encoder', 'viewer', 'system_admin']);
 
 it('limits the import routes to 10 a minute for each user', function () {
+    $this->freezeTime(); // on a slow PC the requests can take over a minute
+
     $admin = userWithRole('admin');
 
     foreach (range(1, 10) as $i) {
@@ -59,6 +61,8 @@ it('shows the Import menu entry data to Admin only', function () {
 });
 
 it('limits the Import page and the paging of Past imports to 60 a minute for each user, apart from the 10 for actions', function () {
+    $this->freezeTime(); // on a slow PC the requests can take over a minute
+
     $admin = userWithRole('admin');
 
     foreach (range(1, 60) as $i) {

@@ -362,6 +362,16 @@ it('shows a refused Restore as a message for that row, not a 403 page', function
         'age-brackets',
         fn ($t, $item) => "Can't restore 90 & above: it overlaps 95–100. Edit or delete that one first.",
     ],
+    'a patient whose serial number was given to someone else' => [
+        function ($t) {
+            $gone = trashTestMove($t, '2026-10-09 09:00', Patient::factory()->create(['serial_no' => '812345']), 'Encoded by mistake');
+            Patient::factory()->create(['serial_no' => '812345']);
+
+            return $gone;
+        },
+        'patients',
+        fn ($t, $item) => "Can't restore {$item->patient_no}: serial number 812345 is already on file for ".Patient::query()->where('serial_no', '812345')->value('patient_no').'. If that number is wrong there, correct it first.',
+    ],
     'a second active Admin' => [
         fn ($t) => trashTestMove($t, '2026-10-09 09:00', userWithRole('admin'), 'Resigned / separated', $t->sysadmin),
         'users',
@@ -393,6 +403,19 @@ it('shows a refused Restore as a message for that row, not a 403 page', function
         fn ($t, $item) => 'August 2026 is closed. The Admin must reopen it first.',
     ],
 ]);
+
+it('restores a patient whose serial number is free, blank, or only used by another patient in Trash', function (?string $serial) {
+    $gone = trashTestMove($this, '2026-10-09 09:00', Patient::factory()->create(['serial_no' => $serial]), 'Encoded by mistake');
+    trashTestMove($this, '2026-10-09 09:05', Patient::factory()->create(['serial_no' => $serial]), 'Encoded by mistake');
+    Patient::factory()->create(['serial_no' => null]);
+
+    $this->actingAs($this->admin)
+        ->from('/trash')
+        ->post(trashTestRestoreUrl('patients', $gone->id))
+        ->assertSessionHasNoErrors();
+
+    expect($gone->fresh()->trashed())->toBeFalse();
+})->with(['a number' => ['812345'], 'blank' => [null]]);
 
 it('does not restore a visit that belongs to a deleted month report on its own', function () {
     $month = trashTestMonth($this);

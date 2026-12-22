@@ -194,7 +194,8 @@ class TrashService
         }
 
         // A list item can't come back as a duplicate name or an overlapping
-        // age bracket (planning/mvp-scope.md, "Dropdown lists").
+        // age bracket (planning/mvp-scope.md, "Dropdown lists"), nor a
+        // patient with a serial number that now belongs to someone else.
         $conflict = ListItemRules::restoreConflict($item);
 
         if ($conflict !== null) {

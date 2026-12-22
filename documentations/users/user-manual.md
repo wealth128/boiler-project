@@ -507,7 +507,7 @@ Click **Reports** in the left menu. The page counts each patient once per catego
 3. Click **Generate**. At first the screen shows last month, in the **ER** tab. The lists go back to January 2016. A month before the system was used is empty until its old records are imported.
 4. Click a tab: **OPD**, **ER**, **Admission** or **Summary**. The period stays.
 
-For a custom range both dates are needed. If you forget you see "Choose both a From date and a To date." If **To** is before **From** you see "To can’t be before From."
+For a custom range both dates are needed. If you forget you see "Choose both a From date and a To date." If **To** is before **From** you see "To can’t be before From." The dates can go from January 2016 to December of this year. Outside that you see "Choose dates from January 2016 to December 2026." (with the current year).
 
 **Read the page.** The header shows the hospital name, the report title (for example "Monthly Patient Census Report"), the period and the category. Then come tables, each with a chart above it where there is one. Click a table's title (or press **Enter** or **Space** on it) to fold or open it. Folding is only for the screen: printing always shows every table.
 
@@ -729,7 +729,7 @@ Messages about logging in, passwords and encoding are the same as in Chapter 1. 
 | "The ending age must be the same as or higher than the starting age." | **To age** is lower than **From age**. | Fix it. |
 | "Overlaps 18–25. Adjust the ages." | The bracket overlaps another. | Adjust the ages. |
 | ""Other (specify)" is a fixed entry and can't be removed." | You cannot delete that row. | Nothing. |
-| "Choose both a From date and a To date." / "To can’t be before From." | The custom report dates are wrong. | Fix the dates. |
+| "Choose both a From date and a To date." / "To can’t be before From." / "Choose dates from January 2016 to December 2026." | The custom report dates are wrong. | Fix the dates. |
 | "The file could not be made. Check your connection and try again." | PDF or Excel was not made. | Click again. Tell IT if it continues. |
 | "Too many requests, wait a minute and try again." | More than 20 Print, PDF or Excel files in one minute. | Wait a minute. |
 | "October 2026 hasn't ended yet. A month can be closed from the 1st of the next month." | You tried to close a month too early. | Close it from the 1st of next month. |
@@ -738,6 +738,7 @@ Messages about logging in, passwords and encoding are the same as in Chapter 1. 
 | "This month has no visits to delete." | The month is empty. | Nothing. |
 | "Restore the patient first." / "Restore patient P-000012 first." | A visit or month report needs its patient. | Restore the patient first. |
 | "Can't restore “Fever”: ... Rename or delete that one first." | An active list item has the same name. | Rename or delete the active one first. |
+| "Can't restore P-000012: serial number 812345 is already on file for P-000045. If that number is wrong there, correct it first." | Another patient now has this serial number. | Check who owns the number. If it is wrong on the other patient, edit it there, then restore. If both are the same person, leave this one in Trash. |
 | "Type V-000123 exactly to confirm." / "Type EMPTY TRASH exactly to confirm." | The typed text does not match. | Type it exactly as shown. |
 | "This patient still has visits, so the record can't be deleted permanently." / "This diagnosis is used by visits, so it can't be deleted permanently." / "This rank is used by visits, so it can't be deleted permanently." / "This account has visits or audit log entries, so it can't be deleted permanently." | Permanent delete is blocked. | Leave it in Trash. |
 | "Import undone: 118 visits moved to Trash. They can be restored from Trash one by one." | The import was taken back. | Nothing. |
@@ -980,7 +981,7 @@ The page says "Counts each patient once per category in the period. Deleted visi
 3. Click **Generate**. At first the screen shows last month. The lists go back to January 2016. An old month is empty when its records were not imported.
 4. Click a tab: **OPD**, **ER**, **Admission** or **Summary**.
 
-For a custom range both dates are needed ("Choose both a From date and a To date." and "To can’t be before From." tell you what is wrong).
+For a custom range both dates are needed ("Choose both a From date and a To date." and "To can’t be before From." tell you what is wrong). The dates can go from January 2016 to December of this year.
 
 **What you see.** The report header (hospital name, title such as "Monthly Patient Census Report", period, category), then tables, each with a chart above it, then the signatures and a line "Generated ... · 01-Sep-2026 to 30-Sep-2026". Click a table's title to fold or open it. Folding is only for the screen: printing always shows every table.
 
@@ -1039,6 +1040,7 @@ The sun or moon button in the top bar switches Light and Dark. The screen opens 
 | "The password is incorrect." | **Current password** is wrong. | Type it again. |
 | "Choose both a From date and a To date." | A custom range needs both dates. | Fill in both. |
 | "To can’t be before From." | The dates are the wrong way round. | Swap them. |
+| "Choose dates from January 2016 to December 2026." | A year is typed wrong, or is too early or too late. | Correct the year. |
 | "No visits encoded for ER in this period." / "No visits in this period" | There is nothing to show for that period. | Choose another period. |
 | "The file could not be made. Check your connection and try again." | The PDF or Excel was not made. | Click again. Tell the Admin if it continues. |
 | "Too many requests, wait a minute and try again." (page "Too many requests", Error 429) | More than 20 Print, PDF or Excel files in one minute. | Wait a minute. |

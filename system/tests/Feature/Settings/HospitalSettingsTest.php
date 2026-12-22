@@ -467,7 +467,7 @@ it('shows a friendly "file too large" page when the whole upload is over the ser
         ->assertInertia(fn (Assert $page) => $page
             ->component('errors/error')
             ->where('status', 413)
-            ->where('message', 'The file is too large. A picture must be 1 MB or smaller.'));
+            ->where('message', 'The file is too large. A picture must be 1 MB or smaller, an import file 2 MB or smaller.'));
 });
 
 // --- Signature pictures ---------------------------------------------------------------

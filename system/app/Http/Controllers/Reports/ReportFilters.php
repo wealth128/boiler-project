@@ -115,10 +115,13 @@ final class ReportFilters
             $quarter = intdiv($lastMonth->month - 1, 3) + 1;
         }
 
-        // Custom range: both dates, real, and To not before From.
+        // Custom range: both dates, real, To not before From, and within the
+        // years of the list. A mistyped year (2926) would count and draw
+        // hundreds of empty years.
         $customFrom = self::date($text('from'), $now);
         $customTo = self::date($text('to'), $now);
-        $customOk = $customFrom !== null && $customTo !== null && $customTo->greaterThanOrEqualTo($customFrom);
+        $customOk = $customFrom !== null && $customTo !== null && $customTo->greaterThanOrEqualTo($customFrom)
+            && in_array($customFrom->year, $yearOptions, true) && in_array($customTo->year, $yearOptions, true);
 
         $type = in_array($text('type'), self::TYPES, true) ? $text('type') : self::MONTHLY;
         if ($type === self::CUSTOM && ! $customOk) {

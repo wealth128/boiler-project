@@ -41,6 +41,12 @@ export function ReportControls({ filters, options }: ReportControlsProps) {
         setError("");
     };
 
+    // Custom range: only dates within the years of the Year list (newest first).
+    const firstYear = options.years[options.years.length - 1];
+    const lastYear = options.years[0];
+    const minDate = `${firstYear}-01-01`;
+    const maxDate = `${lastYear}-12-31`;
+
     // Monthly: the Year list picks which months the Month list shows.
     const monthYear = values.month.slice(0, 4);
     const monthsOfYear = options.months.filter((month) =>
@@ -74,6 +80,18 @@ export function ReportControls({ filters, options }: ReportControlsProps) {
 
             if (values.to < values.from) {
                 setError("To can’t be before From.");
+
+                return;
+            }
+
+            // A year over 9999 has a longer text, so compare the year itself.
+            if (
+                Number(values.from.split("-")[0]) < Number(firstYear) ||
+                Number(values.to.split("-")[0]) > Number(lastYear)
+            ) {
+                setError(
+                    `Choose dates from January ${firstYear} to December ${lastYear}.`,
+                );
 
                 return;
             }
@@ -179,7 +197,8 @@ export function ReportControls({ filters, options }: ReportControlsProps) {
                             id="report-from"
                             type="date"
                             value={values.from}
-                            max={values.to || undefined}
+                            min={minDate}
+                            max={values.to || maxDate}
                             aria-invalid={error ? true : undefined}
                             onChange={(e) => set({ from: e.target.value })}
                         />
@@ -190,7 +209,8 @@ export function ReportControls({ filters, options }: ReportControlsProps) {
                             id="report-to"
                             type="date"
                             value={values.to}
-                            min={values.from || undefined}
+                            min={values.from || minDate}
+                            max={maxDate}
                             aria-invalid={error ? true : undefined}
                             onChange={(e) => set({ to: e.target.value })}
                         />

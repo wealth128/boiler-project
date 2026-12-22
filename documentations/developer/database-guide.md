@@ -106,7 +106,7 @@ One row per person. Name, sex and birthdate live here, so a correction fixes all
 | `last_name`, `first_name` (60), `middle_initial` (2, nullable) | Name; M.I. is saved in capitals without periods |
 | `sex` | `Male` or `Female` |
 | `birthdate` | Date |
-| `serial_no` (20, nullable) | AFP serial number, personnel and retirees only, in capitals. Empty for everyone else and while it is not known. Not unique in the database (a patient in Trash keeps theirs); Encode and the import refuse a number that is on file for someone else |
+| `serial_no` (20, nullable) | AFP serial number, personnel and retirees only, in capitals. Empty for everyone else and while it is not known. Not unique in the database (a patient in Trash keeps theirs); Encode and the import refuse a number that is on file for someone else, and so does Restore from Trash |
 | `import_batch_id` (FK, nullable) | Set only for a patient first created by a downtime import (used by Undo import) |
 | `deleted_at`, `deleted_by`, `delete_reason` | Soft delete |
 
