@@ -18,9 +18,9 @@ Replace Google Sheets and manual tallying with **one centralized system**:
 | 6 | Sex | Male / Female |
 | 7 | Birthdate | Typed |
 | 8 | Age | Exact number (e.g., 34), auto-filled from birthdate and still editable. Reports group it into age brackets. |
-| 9 | Branch of service | Army, Navy, Air Force, Marines, Others |
-| 10 | Rank | List changes by branch (e.g., Navy → ENS, ASN; Army → 2LT). "Others" → Dependent, Retiree, Civilian Employee, Civilian, Other (specify). |
-| 10b | Serial No. | Added 2026-12-20. AFP personnel and retirees only, may be left blank. The encoder first chooses **Personnel** (AFP branches) or **Civilian** (Others); of the civilians only a Retiree gets the box. One number belongs to one patient. |
+| 9 | Branch of service | Army, Navy, Air Force, Marines, Retired Army, Retired Navy, Retired Air Force, Retired Marines, Retired (service not known), Others. The Retired branches were added 2026-12-23. |
+| 10 | Rank | List changes by branch (e.g., Navy → ENS, ASN; Army → 2LT). A Retired branch has the ranks of its service. "Others" → Dependent, Civilian Employee, Civilian, Other (specify). |
+| 10b | Serial No. | Added 2026-12-20. AFP personnel and retirees only, may be left blank. The encoder first chooses **Personnel** (AFP branches, the Retired ones too) or **Civilian** (Others, no serial number). One number belongs to one patient. |
 | 11 | Diagnosis | Picked from a list, with an Other (specify) fallback |
 | 12 | Category | **Set automatically from the encoder's office** (OPD / ER / Admission). An ER account can choose any category, since ER may encode for all. |
 | 13 | Remarks | Optional |

@@ -4,7 +4,7 @@ import type { Category, DateTimeString, Sex } from '@/types';
  * Data the Encode screen receives (EncodeController, PatientSearchController).
  */
 
-/** Personnel: an AFP branch. Civilian: "Others" (dependent, retiree, civilian...). */
+/** Personnel: an AFP branch (Retired too). Civilian: "Others" (dependent, civilian...). */
 export type PatientKind = 'personnel' | 'civilian';
 
 export type BranchOption = {
@@ -20,8 +20,6 @@ export type RankOption = {
     name: string;
     /** The "Other (specify)" entry: the encoder types the value. */
     is_other: boolean;
-    /** A type under "Others" that has a serial number too (Retiree). */
-    has_serial: boolean;
 };
 
 export type DiagnosisOption = {

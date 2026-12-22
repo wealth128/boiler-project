@@ -11,7 +11,7 @@ dataset('tables', [
     'patients' => ['patients', ['id', 'patient_no', 'last_name', 'first_name', 'middle_initial', 'sex', 'birthdate', 'serial_no', 'created_at', 'updated_at', 'deleted_at', 'deleted_by', 'delete_reason']],
     'visits' => ['visits', ['id', 'visit_no', 'patient_id', 'visited_at', 'age', 'branch_id', 'rank_id', 'rank_other', 'diagnosis_id', 'diagnosis_other', 'category', 'remarks', 'encoded_by', 'updated_by', 'created_at', 'updated_at', 'deleted_at', 'deleted_by', 'delete_reason', 'month_deletion_id']],
     'branches' => ['branches', ['id', 'name', 'is_afp', 'sort_order', 'is_active']],
-    'ranks' => ['ranks', ['id', 'branch_id', 'name', 'is_other', 'has_serial', 'sort_order', 'deleted_at', 'deleted_by', 'delete_reason']],
+    'ranks' => ['ranks', ['id', 'branch_id', 'name', 'is_other', 'sort_order', 'deleted_at', 'deleted_by', 'delete_reason']],
     'diagnoses' => ['diagnoses', ['id', 'name', 'is_other', 'sort_order', 'deleted_at', 'deleted_by', 'delete_reason']],
     'age_brackets' => ['age_brackets', ['id', 'min_age', 'max_age', 'sort_order', 'deleted_at', 'deleted_by', 'delete_reason']],
     'month_closures' => ['month_closures', ['id', 'period', 'is_closed', 'closed_by', 'closed_at', 'reopened_by', 'reopened_at']],

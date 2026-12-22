@@ -139,7 +139,7 @@ If it says "Too many searches, wait a minute. You can also fill in the form belo
 
 | Box | What to do |
 |---|---|
-| **Patient is** | Click **Personnel** for someone in the AFP. Click **Civilian** for everyone else: a dependent, a retiree, a civilian employee or another civilian. Choose this first. |
+| **Patient is** | Click **Personnel** for someone in the AFP, and for a retiree. Click **Civilian** for everyone else: a dependent, a civilian employee or another civilian. Choose this first. |
 | **Last name** | Type it. Up to 60 characters. |
 | **First name** | Type it. Up to 60 characters. |
 | **M.I.** | Optional. Up to 2 letters. The system makes capitals and drops the dot ("j." becomes "J"). |
@@ -153,15 +153,14 @@ If it says "Too many searches, wait a minute. You can also fill in the form belo
 
 **Personnel**
 
-1. Click **Branch of service** and choose Army, Navy, Air Force or Marines.
-2. Click **Rank** and choose. The list shows only the ranks of the branch you chose.
+1. Click **Branch of service** and choose Army, Navy, Air Force or Marines. For a retiree choose the service they retired from: **Retired Army**, **Retired Navy**, **Retired Air Force** or **Retired Marines**. If the service is not known, choose **Retired**: **Rank** then fills itself in as **Retired**.
+2. Click **Rank** and choose. The list shows only the ranks of the branch you chose. For a retiree choose the last rank they held.
 3. **Serial No.**: type the AFP serial number, for example `812345` or `O-12345`. It is not required. Beside the name of the box it says "Blank if not known". Never make one up. You can add it on the next visit.
 
 **Civilian**
 
 1. **Branch of service** is already **Others** (grey).
-2. Click **Type** and choose: Dependent, Retiree, Civilian Employee, Civilian or Other.
-3. For a **Retiree** the **Serial No.** box opens: type the serial number, or leave it blank if it is not known. The other types have no serial number.
+2. Click **Type** and choose: Dependent, Civilian Employee, Civilian or Other. A civilian has no **Serial No.** box.
 
 If you choose **Other (specify)**, a box **Specify** opens. Type the rank or type there. If you change the branch, or change between **Personnel** and **Civilian**, the rank is cleared. Choose it again.
 
@@ -378,8 +377,8 @@ You write in visits like an Encoder. The screen is **Encode Patient**.
 ![Encode Patient screen](../screenshots/encoder-encode.png)
 
 1. **Search first.** Click **Find returning patient**, type 2 or more letters of the last name (or the Patient ID, like `P-000012`, or the serial number) and click the right person. If nobody is found, fill in the form as a new patient. If you picked the wrong person, click **Not this patient**.
-2. Click **Personnel** (AFP) or **Civilian** (dependent, retiree, civilian employee and others). Fill in **Last name**, **First name**, **M.I.** (up to 2 letters), **Sex** (**Male** or **Female**), **Birthdate** and **Age**. **Age** fills itself from the birthdate ("Auto from birthdate") and you can change it (0 to 120).
-3. **Personnel:** choose **Branch of service** and **Rank**, and type the **Serial No.** (leave it blank if it is not known yet). **Civilian:** the branch is already **Others**; choose **Type**. A **Retiree** has a **Serial No.** box too. If you choose **Other (specify)**, type it in the **Specify** box.
+2. Click **Personnel** (AFP, and retirees) or **Civilian** (dependent, civilian employee and others). Fill in **Last name**, **First name**, **M.I.** (up to 2 letters), **Sex** (**Male** or **Female**), **Birthdate** and **Age**. **Age** fills itself from the birthdate ("Auto from birthdate") and you can change it (0 to 120).
+3. **Personnel:** choose **Branch of service** (for a retiree the service they retired from, like **Retired Army**, or **Retired** if it is not known) and **Rank**, and type the **Serial No.** (leave it blank if it is not known yet). **Civilian:** the branch is already **Others**; choose **Type**. If you choose **Other (specify)**, type it in the **Specify** box.
 4. Choose **Diagnosis**. For **Other (specify)** type it in **Specify diagnosis**.
 5. **Category** can be **OPD**, **ER** or **Admission**. For you it starts on **ER**.
 6. **Remarks** is optional.
@@ -484,7 +483,7 @@ Click **Dropdown Lists** under **ADMINISTRATION**. It has three panels: **Diagno
 
 1. In **Ranks by branch**, click the branch button (for example **Army**, or **Others (patient types)**).
 2. Type the name in the "Add to Army" box (2 to 60 characters) and click **Add to Army**.
-3. Put it in the right place with the up and down arrows (**Move up**, **Move down**). Highest rank first. Encode and the report use this order.
+3. Put it in the right place with the up and down arrows (**Move up**, **Move down**). Highest rank first. Encode and the report use this order. **Army** and **Retired Army** have separate lists: add a new rank to both if both need it.
 
 **Add an age bracket.** In **Age brackets** type **From age** and **To age** and click **Add**. Leave **To age** empty for "and above" (for example "60 & above"). Brackets cannot overlap and ages run from 0 to 120.
 

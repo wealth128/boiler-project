@@ -17,8 +17,13 @@ class BranchAndRankSeeder extends Seeder
     /** Shown as "Other (specify)"; the encoder types the actual value. */
     public const OTHER = 'Other (specify)';
 
-    /** The only type under "Others" with an AFP serial number (ranks.has_serial). */
-    public const RETIREE = 'Retiree';
+    private const ARMY_RANKS = ['GEN', 'LTGEN', 'MGEN', 'BGEN', 'COL', 'LTC', 'MAJ', 'CPT', '1LT', '2LT', 'CMS', 'SMS', 'MSG', 'TSG', 'SSG', 'SGT', 'CPL', 'PFC', 'PVT'];
+
+    private const NAVY_RANKS = ['ADM', 'VADM', 'RADM', 'COMMO', 'CAPT', 'CDR', 'LCDR', 'LT', 'LTJG', 'ENS', 'CMCPO', 'MCPO', 'SCPO', 'CPO', 'PO1', 'PO2', 'PO3', 'SN1', 'SN2', 'ASN'];
+
+    private const AIR_FORCE_RANKS = ['GEN', 'LTGEN', 'MGEN', 'BGEN', 'COL', 'LTC', 'MAJ', 'CPT', '1LT', '2LT', 'CMS', 'SMS', 'MSG', 'TSG', 'SSG', 'SGT', 'A1C', 'A2C', 'AM'];
+
+    private const MARINES_RANKS = ['MGEN', 'BGEN', 'COL', 'LTC', 'MAJ', 'CPT', '1LT', '2LT', 'CMS', 'SMS', 'MSG', 'TSG', 'SSG', 'SGT', 'CPL', 'PFC', 'PVT'];
 
     /**
      * name => [is_afp, ranks]
@@ -26,11 +31,20 @@ class BranchAndRankSeeder extends Seeder
      * @var array<string, array{0: bool, 1: list<string>}>
      */
     public const BRANCHES = [
-        'Army' => [true, ['GEN', 'LTGEN', 'MGEN', 'BGEN', 'COL', 'LTC', 'MAJ', 'CPT', '1LT', '2LT', 'CMS', 'SMS', 'MSG', 'TSG', 'SSG', 'SGT', 'CPL', 'PFC', 'PVT']],
-        'Navy' => [true, ['ADM', 'VADM', 'RADM', 'COMMO', 'CAPT', 'CDR', 'LCDR', 'LT', 'LTJG', 'ENS', 'CMCPO', 'MCPO', 'SCPO', 'CPO', 'PO1', 'PO2', 'PO3', 'SN1', 'SN2', 'ASN']],
-        'Air Force' => [true, ['GEN', 'LTGEN', 'MGEN', 'BGEN', 'COL', 'LTC', 'MAJ', 'CPT', '1LT', '2LT', 'CMS', 'SMS', 'MSG', 'TSG', 'SSG', 'SGT', 'A1C', 'A2C', 'AM']],
-        'Marines' => [true, ['MGEN', 'BGEN', 'COL', 'LTC', 'MAJ', 'CPT', '1LT', '2LT', 'CMS', 'SMS', 'MSG', 'TSG', 'SSG', 'SGT', 'CPL', 'PFC', 'PVT']],
-        'Others' => [false, ['Dependent', self::RETIREE, 'Civilian Employee', 'Civilian', self::OTHER]],
+        'Army' => [true, self::ARMY_RANKS],
+        'Navy' => [true, self::NAVY_RANKS],
+        'Air Force' => [true, self::AIR_FORCE_RANKS],
+        'Marines' => [true, self::MARINES_RANKS],
+        // Retirees are personnel: they have an AFP serial number (decided 2026-12-23).
+        // Each service again with the same ranks, and a plain "Retired" for a service
+        // that is not known. That one has a rank with its own name, because a visit
+        // always needs a rank.
+        'Retired Army' => [true, self::ARMY_RANKS],
+        'Retired Navy' => [true, self::NAVY_RANKS],
+        'Retired Air Force' => [true, self::AIR_FORCE_RANKS],
+        'Retired Marines' => [true, self::MARINES_RANKS],
+        'Retired' => [true, ['Retired']],
+        'Others' => [false, ['Dependent', 'Civilian Employee', 'Civilian', self::OTHER]],
     ];
 
     public function run(): void
@@ -46,7 +60,7 @@ class BranchAndRankSeeder extends Seeder
             foreach ($ranks as $index => $rankName) {
                 Rank::withTrashed()->firstOrCreate(
                     ['branch_id' => $branch->id, 'name' => $rankName],
-                    ['is_other' => $rankName === self::OTHER, 'has_serial' => $rankName === self::RETIREE, 'sort_order' => $index + 1],
+                    ['is_other' => $rankName === self::OTHER, 'sort_order' => $index + 1],
                 );
             }
         }

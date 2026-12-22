@@ -363,10 +363,10 @@ class ImportAnalyzer
         $this->otherText($r, 'rank_other', $rank?->is_other, $rankOther, 'Rank / Type', $ownKeys);
         $this->otherText($r, 'diagnosis_other', $diagnosis?->is_other, $diagnosisOther, 'Diagnosis', $ownKeys);
 
-        // Serial number: personnel and retirees only.
+        // Serial number: personnel (an AFP branch, Retired too) only.
         $serial = $this->serialOf($raw);
 
-        if ($serial !== null && $branch !== null && $rank !== null && ! $branch->is_afp && ! $rank->has_serial) {
+        if ($serial !== null && $branch !== null && ! $branch->is_afp) {
             $r->addError('Serial No. is only for AFP personnel and retirees. Clear it, or correct the branch or type.');
             $ownKeys[] = 'serial_no';
         }

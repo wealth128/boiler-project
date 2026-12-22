@@ -12,7 +12,7 @@ use Inertia\Testing\AssertableInertia as Assert;
 use Tests\Support\ImportFile;
 
 /*
- * The AFP serial number (decided 2026-12-20): for personnel and retirees only,
+ * The AFP serial number (decided 2026-12-20): for personnel (retirees too) only,
  * never required, one person per number. Encode, the searches, Records and the
  * downtime import.
  */
@@ -21,9 +21,10 @@ beforeEach(function () {
     $this->travelTo(Carbon::parse('2026-10-09 14:00', 'Asia/Manila'));
 
     $this->army = Branch::factory()->create(['name' => 'Army', 'is_afp' => true, 'sort_order' => 1]);
-    $this->others = Branch::factory()->create(['name' => 'Others', 'is_afp' => false, 'sort_order' => 5]);
+    $this->retired = Branch::factory()->create(['name' => 'Retired', 'is_afp' => true, 'sort_order' => 5]);
+    $this->others = Branch::factory()->create(['name' => 'Others', 'is_afp' => false, 'sort_order' => 6]);
     $this->cpl = Rank::factory()->for($this->army)->create(['name' => 'CPL']);
-    $this->retiree = Rank::factory()->for($this->others)->create(['name' => 'Retiree', 'has_serial' => true]);
+    $this->retiree = Rank::factory()->for($this->retired)->create(['name' => 'Retired']);
     $this->dependent = Rank::factory()->for($this->others)->create(['name' => 'Dependent']);
     $this->hypertension = Diagnosis::factory()->create(['name' => 'Hypertension']);
 
@@ -73,21 +74,34 @@ it('saves personnel without a serial number: it may not be known yet', function 
         ->and(Visit::count())->toBe(1);
 });
 
-it('saves the serial number of a retiree too, and sends the form which types have one', function () {
-    $this->post('/visits', serialForm($this, ['branch_id' => $this->others->id, 'rank_id' => $this->retiree->id]))->assertSessionHasNoErrors();
+it('saves the serial number of a retiree too, under the AFP branch Retired', function () {
+    $this->post('/visits', serialForm($this, ['branch_id' => $this->retired->id, 'rank_id' => $this->retiree->id]))->assertSessionHasNoErrors();
 
     expect(Patient::sole()->serial_no)->toBe('812345');
 
-    $ranks = collect($this->get('/encode')->inertiaProps('ranks'))->pluck('has_serial', 'name');
-    expect($ranks->all())->toEqual(['CPL' => false, 'Dependent' => false, 'Retiree' => true]);
+    $branches = collect($this->get('/encode')->inertiaProps('branches'))->pluck('is_afp', 'name');
+    expect($branches->all())->toBe(['Army' => true, 'Retired' => true, 'Others' => false]);
 });
 
-it('marks only Retiree on a new server', function () {
-    Rank::query()->forceDelete();
-    Branch::query()->delete();
-    $this->seed(Database\Seeders\BranchAndRankSeeder::class);
+it('gives a type that Admin adds under Retired a serial number too', function () {
+    $this->actingAs(userWithRole('admin'))->post('/settings/ranks', ['branch_id' => $this->retired->id, 'name' => 'Veteran'])->assertSessionHasNoErrors();
 
-    expect(Rank::where('has_serial', true)->pluck('name')->all())->toBe(['Retiree']);
+    $veteran = Rank::where('name', 'Veteran')->sole();
+    $this->post('/visits', serialForm($this, ['branch_id' => $this->retired->id, 'rank_id' => $veteran->id]))->assertSessionHasNoErrors();
+
+    expect(Patient::sole()->serial_no)->toBe('812345');
+});
+
+it('counts a retiree as AFP personnel in the reports', function () {
+    $this->post('/visits', serialForm($this, ['branch_id' => $this->retired->id, 'rank_id' => $this->retiree->id]))->assertSessionHasNoErrors();
+
+    $summary = $this->actingAs(userWithRole('admin'))->get('/reports?type=monthly&month=2026-10')->inertiaProps('report.summary');
+
+    expect($summary['afp'])->toBe(['afp' => 1, 'others' => 0]);
+
+    // One line "Retired", not the branch and the same word again under it.
+    $table = collect($this->get('/reports?type=monthly&month=2026-10&category=er')->inertiaProps('sections.ER'))->firstWhere('key', 'branch_rank');
+    expect(array_column($table['rows'], 'cells'))->toBe([['Retired', 1], ['AFP personnel', 1], ['Others (not AFP personnel)', 0]]);
 });
 
 it('never saves a serial number for a civilian, even when one is sent', function () {

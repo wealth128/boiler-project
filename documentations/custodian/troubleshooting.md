@@ -792,7 +792,7 @@ If the template is missing on every PC and the system is down, use any spreadshe
 | "Visit Time ... is not a time" | AM / PM or a typo | Write the time as 24-hour `14:05`. |
 | "September 2026 is closed. Reopen September 2026 first." | The month was closed in Reports | Reopen the month, import, close it again. |
 | "Visit Date is before January 2016" | The system takes old records back to January 2016 | Check the year. Older visits cannot be imported. |
-| "Serial No. is only for AFP personnel and retirees" | The row has a serial number, but the type is Dependent, Civilian or another type without one | Clear the serial number, or correct the branch or type. |
+| "Serial No. is only for AFP personnel and retirees" | The row has a serial number, but the type is Dependent, Civilian or another type without one | Clear the serial number, or correct the branch or type. A retiree has a **Retired** branch, for example **Retired Army** with the last rank, or **Retired** when the service is not known. |
 | "Serial No. ... is already on file for P-..." or "is also in row N for a different person" | One number for two people | Check the number. If it is the same person, write the name and birthdate as they are on file. |
 | Warning "Serial No. is different from P-... on file" | The patient has another number | The visit is imported, the number on file stays. Correct the patient in **Patient Records** if the file is right. |
 | "Branch “X” is not on the list" or "Rank / Type “X” is not on the Army list" | Misspelled, or a rank of another branch | Pick it from the dropdown. If it is not on the list, choose **Other (specify)** and write the name in the next column. |

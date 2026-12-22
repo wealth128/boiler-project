@@ -11,6 +11,9 @@ Set-Location $system
 
 function Test-Listening([int]$p) { [bool](Get-NetTCPConnection -State Listen -LocalPort $p -ErrorAction SilentlyContinue) }
 
+if (Get-CimInstance Win32_Process -Filter "Name='php.exe'" | Where-Object { $_.CommandLine -match 'artisan"?\s+test|pest|phpunit' }) {
+    "The tests are running on this database. Wait until they are done, then start this again."; exit 1
+}
 if (Test-Listening $Port) { "Port $Port is in use. Stop 'composer run dev' first (Ctrl + C in its window), then start this again."; exit 1 }
 if (Test-Path bootstrap\cache\config.php) { "A saved config was found. Run 'php artisan config:clear' first."; exit 1 }
 if (Test-Path public\hot) {

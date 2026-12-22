@@ -49,7 +49,7 @@ Laravel's standard tables (`sessions`, `cache`, `jobs`, `migrations`) are create
 | middle_initial | varchar(2), null | |
 | sex | enum('Male','Female') | |
 | birthdate | date | |
-| serial_no | varchar(20), null | AFP serial number, personnel and retirees only (added 2026-12-20, with `ranks.has_serial`, true for Retiree). Indexed, not unique: the app refuses a number on file for another patient |
+| serial_no | varchar(20), null | AFP serial number, personnel and retirees only (added 2026-12-20): everyone in a branch with `is_afp`, the Retired ones too. `ranks.has_serial` was removed 2026-12-23. Indexed, not unique: the app refuses a number on file for another patient |
 | import_batch_id | FK → import_batches, null | Set only on a patient first created by a downtime import, so "Undo import" knows which patients to move to Trash |
 | deleted_at | timestamp, null | Soft delete (Laravel `SoftDeletes`). Set = in Trash. |
 | deleted_by | FK → users, null | |
@@ -102,8 +102,8 @@ The uploaded file itself is not stored in the database. It waits in `storage/app
 | Column | Type | Notes |
 |---|---|---|
 | id | PK | |
-| name | varchar(30) | Unique: Army, Navy, Air Force, Marines, Others |
-| is_afp | boolean | false for "Others" (shown as "Type" instead of "Rank") |
+| name | varchar(30) | Unique: Army, Navy, Air Force, Marines, Retired Army, Retired Navy, Retired Air Force, Retired Marines, Retired (service not known), Others |
+| is_afp | boolean | false only for "Others" (shown as "Type" instead of "Rank") |
 | sort_order | smallint | |
 | is_active | boolean | |
 
@@ -112,7 +112,7 @@ The uploaded file itself is not stored in the database. It waits in `storage/app
 |---|---|---|
 | id | PK | |
 | branch_id | FK → branches | |
-| name | varchar(60) | Unique per branch, ignoring upper / lower case (checked by the app; the database index also blocks exact repeats). 2 to 60 characters. "Others" types (Dependent, Retiree…) live here too. |
+| name | varchar(60) | Unique per branch, ignoring upper / lower case (checked by the app; the database index also blocks exact repeats). 2 to 60 characters. "Others" types (Dependent, Civilian…) live here too. |
 | is_other | boolean | Marks the "Other (specify)" entry. Always listed last. |
 | sort_order | smallint | Seniority order within the branch, set by Admin with Move up / Move down. Used by the Encode rank list and the report's Branch × Rank table. A new rank goes to the bottom. |
 | deleted_at | timestamp, null | Soft delete (Laravel `SoftDeletes`). Set = in Trash. |

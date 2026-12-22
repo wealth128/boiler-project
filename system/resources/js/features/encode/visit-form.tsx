@@ -165,8 +165,8 @@ export function VisitForm({
     const diagnosis = diagnoses.find((d) => String(d.id) === data.diagnosis_id);
     const isCivilian = data.patient_kind === 'civilian';
     const rankIsType = isCivilian;
-    // Personnel and retirees have a serial number.
-    const hasSerial = !isCivilian || rank?.has_serial === true;
+    // Personnel (Retired too) have a serial number.
+    const hasSerial = !isCivilian;
     // Personnel pick an AFP branch; a civilian is under "Others".
     const branchOptions = branches.filter(
         (b) => data.patient_kind !== '' && b.is_afp !== isCivilian,
@@ -208,11 +208,14 @@ export function VisitForm({
         }));
     }
 
+    /** With one rank to choose from (plain Retired), it is filled in. */
     function changeBranch(value: string) {
+        const options = ranks.filter((r) => String(r.branch_id) === value);
+
         form.setData((current) => ({
             ...current,
             branch_id: value,
-            rank_id: '',
+            rank_id: options.length === 1 ? String(options[0].id) : '',
             rank_other: '',
         }));
     }

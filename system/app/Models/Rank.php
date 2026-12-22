@@ -14,16 +14,15 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
- * A rank within a branch, or an "Others" type (Dependent, Retiree, ...).
+ * A rank within a branch, or an "Others" type (Dependent, Civilian, ...).
  *
  * @property int $id
  * @property int $branch_id
  * @property string $name
  * @property bool $is_other
- * @property bool $has_serial A type under "Others" that has an AFP serial number (Retiree)
  * @property int $sort_order
  */
-#[Fillable(['branch_id', 'name', 'is_other', 'has_serial', 'sort_order'])]
+#[Fillable(['branch_id', 'name', 'is_other', 'sort_order'])]
 class Rank extends Model
 {
     /** @use HasFactory<RankFactory> */
@@ -35,7 +34,6 @@ class Rank extends Model
     {
         return [
             'is_other' => 'boolean',
-            'has_serial' => 'boolean',
             'sort_order' => 'integer',
         ];
     }
