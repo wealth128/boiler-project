@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\AgeBracket;
 use App\Models\Diagnosis;
+use App\Models\Patient;
 use App\Models\Rank;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -102,12 +103,20 @@ class ListItemRules
     }
 
     /**
-     * Why a list item in Trash can't come back, or null when it can: its
-     * name is now used by an active item, or its ages overlap an active
-     * bracket. Other records: always null.
+     * Why an item in Trash can't come back, or null when it can: a list
+     * item's name is now used by an active item, its ages overlap an active
+     * bracket, or a patient's serial number is now on file for someone else.
+     * Other records: always null.
      */
     public static function restoreConflict(Model $item): ?string
     {
+        if ($item instanceof Patient) {
+            $owner = blank($item->serial_no) ? null : Patient::ownerOfSerial($item->serial_no, $item->id);
+
+            return $owner === null ? null
+                : "Can't restore {$item->patient_no}: serial number {$item->serial_no} is already on file for {$owner->patient_no}. If that number is wrong there, correct it first.";
+        }
+
         if ($item instanceof AgeBracket) {
             $other = self::overlappingBracket($item->min_age, $item->max_age, $item->id);
 

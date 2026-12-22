@@ -466,7 +466,17 @@ it('falls back to the defaults for bad URL values', function (string $query) {
     'custom To before From' => ['type=custom&from=2026-09-10&to=2026-09-01'],
     'custom not a date' => ['type=custom&from=2026-02-31&to=2026-03-05'],
     'custom wrong format' => ['type=custom&from=01-09-2026&to=30-09-2026'],
+    'custom To after this year' => ['type=custom&from=2026-09-01&to=2027-01-01'],
+    'custom year typed wrong' => ['type=custom&from=2026-09-01&to=2926-09-30'],
+    'custom From before the lists start' => ['type=custom&from=2015-12-31&to=2016-01-31'],
 ]);
+
+it('takes a custom range from January 2016 to the end of this year', function () {
+    $props = $this->actingAs($this->admin)->get('/reports?type=custom&from=2016-01-01&to=2026-12-31')->assertOk()->inertiaProps();
+
+    expect($props['filters']['type'])->toBe('custom')
+        ->and($props['sheet']['period_label'])->toBe('01-Jan-2016 to 31-Dec-2026');
+});
 
 it('falls back for a bad quarter, year or a quarter that has not started', function (string $query, string $label) {
     $sheet = $this->actingAs($this->admin)->get("/reports?{$query}")->assertOk()->inertiaProps('sheet');

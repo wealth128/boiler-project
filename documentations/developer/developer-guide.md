@@ -84,6 +84,22 @@ Install the tools of [requirements.md, Part 2](../handover/requirements.md) firs
 | `npm run build` | Builds the screens for real use |
 | `php artisan route:list --except-vendor` | Every address of the system |
 
+### Sample data
+
+To try the Reports without touching `patient_census`, use `patient_census_test` with made-up people: 700 patients and 1,000 visits, from January of this year to today. Stop `composer run dev` first, then from the `system` folder:
+
+```
+powershell -ExecutionPolicy Bypass -File scripts\dev\sample-server.ps1
+```
+
+Open `http://127.0.0.1:8000` and log in as `admin`, `encoder` or `viewer` with the `SEED_*` passwords in `.env`. Stop it with Ctrl + C.
+
+- It changes nothing in `.env`: `composer run dev` still opens the database named there.
+- It shows the built screens. After a change to the screens run `npm run build` first.
+- Every `php artisan test` empties `patient_census_test`. The script fills it again when it is empty; `-Fresh` puts the sample data back as new. Never run the tests while it is on.
+- Only the database is separate. The picture and backup folders are the same ones, so do not change the logo or the signature pictures and do not run a backup here.
+- `SampleDataSeeder` refuses a database whose name does not end in `_test`, and one that already has patients.
+
 ## 4. Folder map
 
 The rule: **code used by two or more features goes in a global folder. Code used by one feature stays in that feature's folder.** `STRUCTURE.md` has the full table.

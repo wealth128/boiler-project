@@ -113,9 +113,9 @@ return Application::configure(basePath: dirname(__DIR__))
             // hold anything, so those are never shown.
             $message = $status === 403 ? $e->getMessage() : '';
 
-            // A file bigger than the server accepts (the logo). Our own text.
+            // A file bigger than the server accepts (a picture or an import file). Our own text.
             if ($status === 413) {
-                $message = 'The file is too large. A picture must be 1 MB or smaller.';
+                $message = 'The file is too large. A picture must be 1 MB or smaller, an import file 2 MB or smaller.';
             }
 
             // Too many Print / PDF / Excel requests in a minute.
