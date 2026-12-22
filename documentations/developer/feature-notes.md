@@ -111,6 +111,7 @@ Rules marked *(planning)* come from `planning/project-history.md`, section 4, an
 - A visit may be edited by Admin (any visit) or by an Encoder only for a visit they encoded and only on the day it was encoded (Asia/Manila). Nobody edits or deletes a visit in a closed month (`VisitPolicy`).
 - Only one active Admin and one active System Admin (`User::activeHolderExists()`, `UserPolicy`).
 - Unknown URLs, with any method, get the friendly 404 page (the fallback route at the end of `routes/web.php`).
+- Every friendly error page is a full page of its own, signed in or not: no menu and no top bar (`app.tsx` gives `errors/` pages no layout). It shows the hospital and system name, the big error number, the title, the reason from the server if any, the text, and **Go to my home page** (signed in) or **Go to login** (signed out) and **Go back**, in the light or dark theme the person chose.
 - The Viewer (CO) may load the logo and signature pictures because the Reports screen shows them *(planning)*. Encoder and System Admin get 403.
 
 ---

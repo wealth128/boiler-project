@@ -23,8 +23,7 @@ void createInertiaApp({
     title: (title) => (title ? `${title} - ${appName}` : appName),
     layout: (name) => {
         switch (true) {
-            // The error page picks its own layout: the app menu when signed
-            // in, a plain panel when signed out.
+            // The error page is a full page of its own: no menu, no top bar.
             case name.startsWith('errors/'):
                 return null;
             case name.startsWith('auth/'):
@@ -52,8 +51,12 @@ void createInertiaApp({
 // Step 7h-2: after Log out, Back shows the Log in page, and the address bar must
 // say /login, not the earlier page's address (lib/login-address.ts). The history
 // entry keeps its old, now unreadable data; only its address changes.
-function showLoginAddress(page: { component: string; url: string } | undefined): void {
-    const address = page ? loginAddressToShow(page, window.location.href) : null;
+function showLoginAddress(
+    page: { component: string; url: string } | undefined,
+): void {
+    const address = page
+        ? loginAddressToShow(page, window.location.href)
+        : null;
 
     if (address !== null) {
         window.history.replaceState(window.history.state, '', address);
