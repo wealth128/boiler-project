@@ -218,6 +218,9 @@ Use a clean Windows 10 or 11 64-bit PC or VM (a snapshot you can go back to is b
 | 10.9 | Log in as each role, encode a visit, run a report, export PDF and Excel, open Print. | Each role sees only its own menu. The report, PDF, Excel and Print work over `https://`. | |
 | 10.10 | Log in as the Admin. Open **Patient Records**, then a patient, then **Reports**. Click **Log out**. Press the browser's **Back** button five times. Do it in Chrome, Edge and Firefox (Step 7h-2). | Every time the Log in page with `/login` in the address bar, never an earlier page, a patient's name or a report. | |
 | 10.11 | Log in as the Admin. In **Patient Records**, type a patient's last name in **Search**. Look at the address bar. Press **Refresh** (F5). Click **Log out**, press **Ctrl + H** (the browser's history list) and search it for that name (Step 7h-2). | The address shows `s=` and a long code, never the name. After Refresh the search box still has the name and the same rows. The history list has no entry with the name. | |
+| 10.12 | On the office PC, in PowerShell: `curl.exe -skI https://<server name>/login` (Step 7h-3). | A line `Server: Apache` with no version and no `PHP`, and **no** line `X-Powered-By`. | |
+| 10.13 | `curl.exe -sk -H "Host: made-up-name" https://<server IP>/login` | Only the text "This address is not one of this server's names. Use the address or desktop shortcut the custodian gave you." | |
+| 10.14 | Log in as the Admin. Search a patient's last name on **Encode** and in **Patient Records**. Then on the server open `<Laragon>\bin\apache\httpd-...\logs\census-access.log` in Notepad and search it for that name (Step 7h-3). | Lines with `/patients/search` and `/records/visits`, but nothing after them: no `?q=`, no name. | |
 
 ## 11. Firewall: ports 3306, 80 and 443, and the certificate dates
 

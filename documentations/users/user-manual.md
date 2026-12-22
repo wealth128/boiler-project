@@ -31,6 +31,8 @@ The top bar shows your role next to your name, for example "Encoder · Emergency
 
 **If the browser says "Not secure" or "Your connection is not private",** do **not** click **Advanced** or **Continue**. Close the page and tell the custodian. The PC is not set up yet, or something is wrong with the server's certificate. Nothing is lost: the other PCs still work.
 
+**If the page shows only "This address is not one of this server's names."**, the address you typed is not one the server uses. Use the desktop shortcut **Patient Encoding and Reports** or the address on the card next to the PC.
+
 ![The Log in page over https: the lock next to the address](../screenshots/custodian-https-lock.png)
 
 **Log in.** You log in with your **username** (not an email) and your password. There is no sign-up page. The Admin or the System Admin makes your account. There is no "Forgot password" link: ask the Admin or the System Admin.
@@ -291,6 +293,7 @@ The sun or moon button in the top bar changes between Light and Dark at any time
 | "You can only edit your own visits on the day you encoded them. Ask the Admin to correct this one." | It is not the same day any more. | Ask the Admin. |
 | "September 2026 is closed. The Admin must reopen it first." | That month is closed and locked. | Ask the Admin. |
 | "The page expired. Please try again." | The page was open too long, or you signed in elsewhere. | Do the action again. |
+| "Too many saves in one minute. Wait a moment and try again." | More than 60 saves in one minute (a stuck key, or a program). | Wait a minute, then save again. What you typed is still in the form. |
 | Page "Not allowed" (Error 403) | Your role does not have that page or action. | Click **Go to my home page**. |
 | Page "Page not found" (Error 404) | The address is wrong, or the record is in Trash. | Click **Go to my home page**. |
 | Page "Too many requests" (Error 429) | Too many clicks in one minute. | Wait a minute and try again. Nothing was lost. |
@@ -765,6 +768,7 @@ Messages about logging in, passwords and encoding are the same as in Chapter 1. 
 | "To change your own password, use Settings > Password." | **Reset password** is not for your own account. | Use `/settings/security` (see 2.16). |
 | "Enter your own password to confirm." / "Your own password is wrong." | The confirm box is empty or wrong. | Type your own current password. |
 | "The page expired. Please try again." | The page was open too long. | Do the action again. |
+| "Too many saves in one minute. Wait a moment and try again." | More than 60 saves or deletes in one minute. | Wait a minute, then do it again. |
 | Pages "Not allowed" (403), "Page not found" (404), "Too many requests" (429), "Something went wrong" (500), "Under maintenance" (503) | See Chapter 1 table. | Same actions. |
 
 ### 2.18 Questions and answers

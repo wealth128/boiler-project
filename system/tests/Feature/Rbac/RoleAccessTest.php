@@ -109,7 +109,9 @@ it('lets each role reach only the routes rbac.md allows', function (string $meth
         '{batch}' => $batch->id,
     ]);
 
-    $response = $this->actingAs($actor)->from('/settings/profile')->call($method, $uri);
+    // The patient search answers only JSON (Step 7h-3). call() takes headers as server values.
+    $server = str_starts_with($uri, '/patients/search') ? ['HTTP_ACCEPT' => 'application/json'] : [];
+    $response = $this->actingAs($actor)->from('/settings/profile')->call($method, $uri, [], [], [], $server);
 
     if (in_array($role, $allowed, true)) {
         expect($response->status())->toBeLessThan(400, "{$role} should reach {$method} {$uri}");

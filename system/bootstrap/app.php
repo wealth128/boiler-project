@@ -1,16 +1,19 @@
 <?php
 
+use App\Http\Middleware\AnswerOnlyToServerNames;
 use App\Http\Middleware\EndSessionAtDailyCutoff;
 use App\Http\Middleware\EndSessionWhenAccessRemoved;
 use App\Http\Middleware\EnsureRole;
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
+use App\Http\Middleware\RefuseCrossSiteWrites;
 use App\Http\Middleware\RequirePasswordChange;
 use App\Http\Middleware\SecurityHeaders;
 use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -32,13 +35,27 @@ return Application::configure(basePath: dirname(__DIR__))
         // Security headers on every response, also the health check and error pages.
         $middleware->append(SecurityHeaders::class);
 
+        // On the server, answer only to the names in the certificate (Step 7h-3).
+        // After SecurityHeaders, so its short 421 answer still carries them.
+        $middleware->append(AnswerOnlyToServerNames::class);
+
         // Before "auth": a user moved to Trash no longer loads, and "auth"
         // would send them to login without saying why.
         $middleware->prependToPriorityList(AuthenticatesRequests::class, EndSessionWhenAccessRemoved::class);
 
+        // A save or delete sent from another site: refused first, before the
+        // session and the CSRF check (Step 7h-3).
+        $middleware->web(prepend: [
+            RefuseCrossSiteWrites::class,
+        ]);
+
         $middleware->web(append: [
             HandleAppearance::class,
             HandleInertiaRequests::class,
+            // At most AppServiceProvider::SAVES_PER_MINUTE saves and deletes a
+            // minute per user (Step 7h-3). Inside Inertia, so its "wait" answer
+            // keeps the person on the form.
+            'throttle:saves',
             // Deactivated / locked / in Trash. Moved before "auth" by the
             // priority list below.
             EndSessionWhenAccessRemoved::class,
@@ -62,6 +79,11 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->respond(function (Response $response, Throwable $e, Request $request) {
             $status = $response->getStatusCode();
             $friendly = [403, 404, 413, 419, 429, 500, 503];
+
+            // A limiter that wrote its own answer (the "saves" limit, Step 7h-3) keeps it.
+            if ($e instanceof HttpResponseException) {
+                return $response;
+            }
 
             // Too many requests: a short JSON message for the patient search.
             if ($status === 429 && $request->expectsJson()) {

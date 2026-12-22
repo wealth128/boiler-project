@@ -40,10 +40,17 @@ $listen
 SSLSessionCache "shmcb:logs/ssl_scache(512000)"
 SSLSessionCacheTimeout 300
 
+# Step 7h-3: Apache names itself only "Apache" (no version, no PHP), and its
+# request log keeps the path without the query (?q=, ?s=): no search text in it.
+ServerTokens Prod
+ServerSignature Off
+LogFormat "%h %l %u %t \"%m %U %H\" %>s %b" census_no_query
+
 # Port ${Port}: only a jump to the same address with https://
 <VirtualHost *:$Port>
     ServerName census.local
     ServerAlias *
+    CustomLog "logs/census-access.log" census_no_query
     RewriteEngine On
     RewriteCond %{HTTP_HOST} ^([^:]+)
     RewriteRule ^ https://%1$portPart%{REQUEST_URI} [R=301,L]
@@ -55,6 +62,7 @@ SSLSessionCacheTimeout 300
     ServerName census.local
     ServerAlias *
     DocumentRoot "$public"
+    CustomLog "logs/census-access.log" census_no_query
     SSLEngine on
     SSLCertificateFile "$cert"
     SSLCertificateKeyFile "$key"

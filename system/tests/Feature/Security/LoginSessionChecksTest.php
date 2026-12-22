@@ -2,8 +2,10 @@
 
 use App\Models\AuditLog;
 use App\Models\User;
+use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Route;
 use Tests\Support\SecurityWorld;
 
@@ -100,6 +102,9 @@ it('limits login tries to 10 a minute for one name and address, then answers 429
 it('sends every route to "Choose your new password" while the password is temporary, except that page and Log out', function () {
     $this->world = $w = SecurityWorld::boot('must_change');
     $this->actingAs($w->actor);
+
+    // This test sends far more than 60 saves in a minute; the saves limit (7h-3) has its own tests.
+    RateLimiter::for('saves', fn () => Limit::none());
 
     // The public logo has no session at all, so a temporary password cannot stop it.
     $open = ['password.choose', 'password.choose.update', 'logout', 'hospital.logo.public'];
@@ -316,9 +321,12 @@ it('refuses a state-changing request that has no token and does not come from th
         // A wrong token.
         $wrong = $this->json($methods[0], $uri, ['reason' => 'Duplicate entry'], ['X-CSRF-TOKEN' => 'not-the-token']);
 
-        foreach ([$bare, $cross, $wrong] as $response) {
+        foreach ([$bare, $wrong] as $response) {
             expect($response->getStatusCode())->toBe(419, "{$methods[0]} {$uri}");
         }
+
+        // Another site is refused before the token is even read (RefuseCrossSiteWrites, 7h-3).
+        expect($cross->getStatusCode())->toBe(403, "{$methods[0]} {$uri} (other site)");
 
         expect(SecurityWorld::state())->toBe($before, "{$methods[0]} {$uri} changed something without a token");
         $checked++;

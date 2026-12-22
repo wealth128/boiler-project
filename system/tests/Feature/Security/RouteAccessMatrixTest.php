@@ -106,7 +106,10 @@ function secAccessMatrix(): array
 
     $enc = ['encoder', 'admin'];
     $m['encode.index'] = ['GET', '/encode', $enc, 'verify' => $page];
-    $m['patients.search'] = ['GET', '/patients/search?q=cruz', $enc, 'verify' => fn ($w, TestResponse $r) => $r->assertJsonStructure(['query', 'data'])];
+    // Step 7h-3: the search answers only the Encode screen's own JSON request. A plain
+    // request (an address typed in the browser) is a 404 for the roles that may search;
+    // the JSON answers are tested in PatientSearchTest and RequestSecurityTest.
+    $m['patients.search'] = ['GET', '/patients/search?q=cruz', $enc, 'as' => ['encoder' => '404', 'admin' => '404']];
     $m['visits.store'] = ['POST', '/visits', $enc, 'data' => fn ($w) => $w->visitForm(),
         'verify' => fn ($w) => expect(Visit::where('encoded_by', $w->actor->id)->count())->toBe($w->actor->role->value === 'encoder' ? 2 : 1)
             ->and(Patient::where('last_name', 'Dela Cruz')->exists())->toBeTrue()];

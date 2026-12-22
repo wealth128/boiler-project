@@ -46,7 +46,7 @@ Some entries add more to write down.
 | The Admin forgot their password | 7 |
 | "Choose your new password" / a temporary password | 8 |
 | Everyone was logged out / "Your session ended at 8:00 PM." | 9 |
-| "Too many requests" / "Too many searches, wait a minute." | 10 |
+| "Too many requests" / "Too many searches, wait a minute." / "Too many saves in one minute. Wait a moment and try again." | 10 |
 | "The page expired. Please try again." | 11 |
 | "... is closed. The Admin must reopen it first." / I cannot edit or delete a visit | 12 |
 | Red bar: "Automatic tasks are not running ..." | 13 |
@@ -77,6 +77,8 @@ Some entries add more to write down.
 | The warning says the certificate is for another name, or System health: "This server is now called ..." | 37 |
 | The warning says the certificate expired, or a red bar "The HTTPS certificate expired ..." | 38 |
 | Yellow bar: "The HTTPS certificate ends on ..." | 38 |
+| A white page with only "This address is not one of this server's names. ..." | 39 |
+| "This change was sent from another site, so it was refused." | 40 |
 
 ---
 
@@ -241,7 +243,7 @@ If the page opens but the browser says **"Not secure"** or **"Your connection is
 
 **If still broken:** if people are logged out again and again in the middle of the day, write down the times and call the technician (check the PC clock, entry 13).
 
-## 10. "Too many requests" or "Too many searches, wait a minute."
+## 10. "Too many requests", "Too many searches, wait a minute." or "Too many saves in one minute."
 
 **Who:** Custodian or the person.
 
@@ -257,6 +259,9 @@ If the page opens but the browser says **"Not secure"** or **"Your connection is
 | Downtime import: template, upload, confirm, undo | 10 |
 | Opening the Import page and its past imports | 60 |
 | The patient search on Encode | 60 |
+| Every save and delete together (Save, Save & New, Delete, Restore, Close month, list changes ...) | 60 |
+
+Over the save limit the person stays on the form and a red message says "Too many saves in one minute. Wait a moment and try again." What was typed is still in the form.
 
 **Fix:** wait one minute, then try again. Nothing was lost. Normal work never reaches these limits.
 
@@ -904,3 +909,34 @@ The system is opened with `https://`. The browser checks the server's certificat
 3. Open **System health**: **HTTPS certificate** is OK again and the bar is gone.
 
 **If still broken:** if `renew-cert.bat` says "No new certificate was made.", write down its message (for example "The hospital certificate authority is missing or no longer valid. Run install.bat on the server.") and run `install.bat` again, or call the technician.
+
+## 39. "This address is not one of this server's names"
+
+**Who:** Custodian, then technician.
+
+**Symptom:** a white page with only the text "This address is not one of this server's names. Use the address or desktop shortcut the custodian gave you." (the browser may show "Error 421").
+
+**Why:** since Step 7h-3 the server answers only to the names and addresses in its certificate (the computer name, its full and short Windows names, `HTTPS_EXTRA_NAMES`, its IP addresses, `localhost`). Someone typed another name, or IT gave the server a new name on the network that is not in the certificate yet.
+
+**Check:** compare the address in the browser with the card next to the office PCs, and with the desktop shortcut **Patient Encoding and Reports**.
+
+**Fix:**
+1. Use the desktop shortcut or the address on the card.
+2. **(Technician)** If the new name must work: add it to `HTTPS_EXTRA_NAMES` in `.env` (for example `HTTPS_EXTRA_NAMES=census-server`), run `php artisan optimize`, then `renew-cert.bat` (entry 37). The new name works as soon as the new certificate is made.
+3. **(Technician)** The server got a new IP address: give it back its fixed address, or run `renew-cert.bat`.
+
+**If still broken:** write down the address typed, the server's `ipconfig` lines and the names on the **HTTPS certificate** line of System health.
+
+## 40. "This change was sent from another site, so it was refused."
+
+**Who:** Technician.
+
+**Symptom:** the page "Not allowed" (Error 403) with "This change was sent from another site, so it was refused." after clicking a save button.
+
+**Why:** since Step 7h-3 a save or delete is accepted only from the system's own pages. The browser said the click came from another site: a link or form on another web page, an e-mail, or a saved page opened from a file. This protects the patients' data if a person is tricked into clicking such a link.
+
+**Check:** was the form opened from the system's own address (the desktop shortcut), or from a link somewhere else? `system\storage\logs\laravel-<date>.log` has a line "Refused a change sent from another site." with the page and the other site's address.
+
+**Fix:** close that page, open the system with the desktop shortcut and do the change again there. Nothing was saved from the refused click.
+
+**If still broken:** if it happens on the system's own pages, write down the browser and its version, the address in the address bar and the log line, and call the developer.

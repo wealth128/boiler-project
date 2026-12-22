@@ -68,7 +68,7 @@ it('still lets an encoder and the Admin use the Encode page and the search', fun
     $user = userWithRole($role);
 
     $this->actingAs($user)->get('/encode')->assertOk();
-    $this->actingAs($user)->get('/patients/search?q=cruz')->assertOk();
+    $this->actingAs($user)->getJson('/patients/search?q=cruz')->assertOk();
 })->with(['encoder', 'admin']);
 
 // --- 5. Throttles --------------------------------------------------------------------------------

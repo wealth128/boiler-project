@@ -16,6 +16,8 @@ The system holds patient names, birthdates and diagnoses (Data Privacy Act of 20
 - the server PC breaks and the data is gone;
 - the server PC, a backup or a USB drive is stolen;
 - someone on the same network reads what is sent, also passwords. **HTTPS closes this** (Step 7h): every page travels over TLS 1.2 or newer, port 80 only redirects, and the login cookie is sent only over HTTPS;
+- a web page or e-mail on another site makes the signed-in person's browser send a save or delete to the system (cross-site request). **Step 7h-3:** such a change is refused even with a valid CSRF token;
+- someone reaches the system by a made-up or wrong server name, or learns the PHP and Apache versions to look for known weaknesses. **Step 7h-3:** on the server the system answers only to the names in its certificate, and no version is told;
 - the next person at a shared office PC presses the browser's **Back** button after Log out and sees the previous user's pages (Inertia keeps each page's data in the tab's history). **Step 7h-2 closes this**: the history is stored encrypted, every way a session ends drops the key, and the browser keeps no copy of a page (`Cache-Control: no-store`). Back then asks the server again and gets the Log in page, with `/login` in the address bar. A patient's name typed in a Records search is also never readable in the address or the browser's history list: it is there only encrypted.
 
 ## 2. The protections, and where they are
@@ -35,7 +37,11 @@ The system holds patient names, birthdates and diagnoses (Data Privacy Act of 20
 | Closed months cannot be changed | `app/Policies/VisitPolicy.php`, `app/Policies/TrashPolicy.php`, `app/Services/MonthService.php` |
 | Every change is in the Audit Log, and no screen can edit it | `app/Observers/AuditObserver.php`, `app/Services/AuditLogger.php` |
 | Delete goes to Trash first, with a reason | `app/Services/TrashService.php` |
-| Limits per minute for exports, backups, import and search | `AppServiceProvider::configureRateLimits()` |
+| Limits per minute for exports, backups, import and search; at most 60 saves and deletes a minute per user (`saves`, Step 7h-3) | `AppServiceProvider::configureRateLimits()`, `throttle:saves` in the `web` group (`bootstrap/app.php`) |
+| A save or delete sent from another site is refused (Sec-Fetch-Site, Origin), on top of the CSRF token | `app/Http/Middleware/RefuseCrossSiteWrites.php` (first in the `web` group) |
+| On the server, only the names and addresses in the server certificate are answered (421 for any other) | `app/Http/Middleware/AnswerOnlyToServerNames.php`, `HttpsCertificates::serverHosts()` |
+| No PHP or Apache version is told (no `X-Powered-By`; `ServerTokens Prod`, `ServerSignature Off`) | `SecurityHeaders`, `scripts/windows/write-vhost.ps1` |
+| The patient search answers only the Encode screen's JSON request, 2 to 121 characters of letters, digits, spaces and `. , ' - /`; Apache's request log has no query (no search text) | `PatientSearchController`, `write-vhost.ps1` (`census_no_query`) |
 | Safety headers on every answer | `app/Http/Middleware/SecurityHeaders.php` |
 | Passwords and keys are removed from the log files | `app/Services/RedactSecretsInLogs.php` |
 | Backups, signatures and uploads are never in `public/` | `storage/app/private`, the backup folder |
@@ -64,6 +70,7 @@ The last full check, with every finding, is in [../reports/security-review-2026-
 16. **The HTTPS keys** (`census-ca.key`, `server.key`) never leave `storage/app/https` and the backup folder's `https-ca`: never in git, a log, the audit log, the picture zip, the USB copy or `for-office-pcs`. Never set `SESSION_SECURE_COOKIE=false` on the server.
 17. **A new way to end a session** (anything that calls `invalidate()` or signs a user out) calls `Inertia::clearHistory()` after the session has ended. History encryption and `no-store` stay on. Otherwise Back shows the previous user's pages on a shared PC.
 18. **No patient name or other personal text in an address a page shows.** A new search box uses `?q=` and gets the encrypted `?s=` from `PageAddress`, like Patient Records; a new link carries `?s=`, never the text.
+19. **Requests (Step 7h-3).** Changes use POST, PUT, PATCH or DELETE, never GET: only those are checked for another site and counted by the `saves` limit. A new JSON answer is given only to JSON requests (`expectsJson()`). Apache's request log stays without the query (`%U`, never `%r` or `%q`).
 
 Also fixed by decision: there is only **one active Admin and one active System Admin**, and the System Admin sees **no patient data**. The **AFP serial number** is collected for personnel and retirees only (the project owner decided this on 2026-12-20); it is patient data like the name, so it never goes in a log file, a report or an export.
 

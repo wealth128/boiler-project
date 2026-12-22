@@ -46,6 +46,11 @@ use Inertia\Inertia;
 
 class AppServiceProvider extends ServiceProvider
 {
+    /** Saves and deletes a user may send in one minute (Step 7h-3, limiter "saves"). */
+    public const SAVES_PER_MINUTE = 60;
+
+    public const SAVES_MESSAGE = 'Too many saves in one minute. Wait a moment and try again.';
+
     /**
      * Register any application services.
      */
@@ -97,9 +102,33 @@ class AppServiceProvider extends ServiceProvider
      * - backup-actions: Run backup now, Run test restore now and Copy to USB
      *   share 6 a minute per user. Each is heavy (mysqldump, a restore, a copy),
      *   so a stuck button or a script must not queue them up.
+     * - saves (Step 7h-3): every save and delete (POST, PUT, PATCH, DELETE) of
+     *   the "web" group, SAVES_PER_MINUTE a minute per user (per IP before
+     *   login), on top of the limits above. Far above what a person clicks;
+     *   it stops a script or a stuck key. Pages that are only read are not
+     *   counted. Over the limit the person stays on the form with a red
+     *   message (JSON: 429), instead of the "Too many requests" page.
      */
     protected function configureRateLimits(): void
     {
+        RateLimiter::for('saves', function (Request $request): Limit {
+            if (in_array($request->getMethod(), ['GET', 'HEAD', 'OPTIONS'], true)) {
+                return Limit::none();
+            }
+
+            return Limit::perMinute(self::SAVES_PER_MINUTE)
+                ->by('saves:'.($request->user()?->id ?? $request->ip()))
+                ->response(function (Request $request, array $headers) {
+                    if ($request->expectsJson()) {
+                        return response()->json(['message' => self::SAVES_MESSAGE], 429, $headers);
+                    }
+
+                    Inertia::flash('toast', ['type' => 'error', 'message' => self::SAVES_MESSAGE]);
+
+                    return back()->withHeaders($headers);
+                });
+        });
+
         RateLimiter::for('report-files', fn (Request $request): Limit => Limit::perMinute(20)->by($request->user()?->id ?? $request->ip()));
         RateLimiter::for('backup-actions', fn (Request $request): Limit => Limit::perMinute(6)->by($request->user()?->id ?? $request->ip()));
         RateLimiter::for('import-actions', fn (Request $request): Limit => Limit::perMinute(10)->by($request->user()?->id ?? $request->ip()));

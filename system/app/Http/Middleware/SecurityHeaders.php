@@ -25,6 +25,8 @@ use Symfony\Component\HttpFoundation\Response;
  *   ignores it over plain HTTP, and the hospital network may stay on HTTP). It
  *   is ready if the hospital chooses HTTPS: one year, this host only.
  *
+ * - No X-Powered-By (Step 7h-3): the PHP version is never told.
+ *
  * - Cache-Control "no-store, private" (Step 7h-2): the browser keeps no copy of
  *   a page or data answer, on disk or in its back/forward cache, so the next
  *   person at a shared office PC can't bring one back after Log out. A
@@ -47,6 +49,12 @@ class SecurityHeaders
         $response = $next($request);
 
         $headers = $response->headers;
+
+        // Step 7h-3: never tell the PHP version. PHP itself adds X-Powered-By
+        // when php.ini has expose_php on (the Laragon default); Apache's own
+        // "Server" header is cut to "Apache" by ServerTokens Prod (write-vhost.ps1).
+        header_remove('X-Powered-By');
+        $headers->remove('X-Powered-By');
 
         $headers->set('X-Frame-Options', 'SAMEORIGIN');
         $headers->set('X-Content-Type-Options', 'nosniff');
