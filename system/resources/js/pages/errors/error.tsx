@@ -1,7 +1,5 @@
 import { Head, Link, usePage } from '@inertiajs/react';
-import type { ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
-import AppLayout from '@/layouts/app-layout';
 import { home, login } from '@/routes';
 
 type ErrorStatus = 403 | 404 | 413 | 429 | 500 | 503;
@@ -40,41 +38,56 @@ const TEXT: Record<ErrorStatus, { title: string; body: string }> = {
 };
 
 /**
- * Friendly 403, 404, 500 and 503 page (bootstrap/app.php renders it).
- * Signed-in users see it inside the normal layout, with their menu.
- * Signed-out users see a plain panel with a link to the login page.
+ * Friendly 403, 404, 413, 429, 500 and 503 page (bootstrap/app.php renders it).
+ * A page of its own for everyone, signed in or not: no menu and no top bar,
+ * only the big error number, what happened and the way out, in the light or
+ * dark theme the person chose.
  */
 export default function ErrorPage({ status, message }: ErrorPageProps) {
     const props = usePage().props;
     // Shared props can be missing if the error happened very early.
     const user = (props.auth as typeof props.auth | undefined)?.user ?? null;
+    const hospital =
+        (props.hospital as typeof props.hospital | undefined)?.name ?? '';
+    const name = (props.name as string | undefined) ?? '';
     const text = TEXT[status] ?? TEXT[500];
 
-    const content = (
-        <>
+    return (
+        <div className="grid min-h-svh place-items-center bg-page px-4 py-10 text-foreground">
             <Head title={text.title} />
-            <section
+            <main
                 aria-labelledby="error-title"
-                className="max-w-xl rounded-lg border bg-card p-6"
+                className="flex w-full max-w-xl flex-col items-center text-center"
             >
-                <p className="text-sm font-semibold text-muted-foreground">
-                    Error {status}
+                {(hospital || name) && (
+                    <p className="text-sm text-muted-foreground">
+                        {hospital}
+                        {hospital && name ? ' · ' : ''}
+                        {name}
+                    </p>
+                )}
+                <p
+                    aria-hidden="true"
+                    className="mt-6 text-[6.5rem] leading-none font-bold tracking-tight text-primary tabular-nums sm:text-[9rem]"
+                >
+                    {status}
                 </p>
+                <p className="sr-only">Error {status}</p>
                 <h1
                     id="error-title"
-                    className="mt-1 text-xl font-semibold text-balance"
+                    className="mt-4 text-2xl font-semibold text-balance sm:text-3xl"
                 >
                     {text.title}
                 </h1>
                 {message && (
-                    <p className="mt-3 rounded-md bg-bad-soft px-3 py-2 text-sm text-bad">
+                    <p className="mt-4 rounded-md bg-bad-soft px-3 py-2 text-sm text-bad">
                         {message}
                     </p>
                 )}
-                <p className="mt-3 text-sm text-muted-foreground">
+                <p className="mt-3 max-w-md text-pretty text-muted-foreground">
                     {text.body}
                 </p>
-                <div className="mt-5 flex flex-wrap gap-2">
+                <div className="mt-8 flex flex-wrap justify-center gap-2">
                     {user ? (
                         <Button asChild>
                             <Link href={home()}>Go to my home page</Link>
@@ -91,28 +104,6 @@ export default function ErrorPage({ status, message }: ErrorPageProps) {
                         Go back
                     </Button>
                 </div>
-            </section>
-        </>
-    );
-
-    if (user) {
-        return <AppLayout>{content}</AppLayout>;
-    }
-
-    return <SignedOutShell>{content}</SignedOutShell>;
-}
-
-function SignedOutShell({ children }: { children: ReactNode }) {
-    const { name, hospital } = usePage().props;
-
-    return (
-        <div className="grid min-h-svh place-items-center bg-page px-4 py-6 text-foreground">
-            <main className="w-full max-w-xl">
-                <p className="mb-3 text-sm text-muted-foreground">
-                    {hospital?.name ?? ''}
-                    {name ? ` · ${name}` : ''}
-                </p>
-                {children}
             </main>
         </div>
     );
